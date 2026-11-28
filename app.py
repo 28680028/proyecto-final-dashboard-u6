@@ -27,7 +27,6 @@ plt.rcParams["font.sans-serif"] = "DejaVu Sans"
 COLOR_FOCO_ROJO = "#B22222"
 COLOR_ALERTA = "#D97706"
 COLOR_NEUTRO = "#94A3B8"
-COLOR_FONDO_SUAVE = "#F8FAFC"
 
 # 2. Motor de Datos DuckDB y Protocolo Privacy by Design (Unidad 1)
 @st.cache_data
@@ -118,6 +117,7 @@ def ejecutar_pipeline_analitico(df_base):
             AVG(tasa_grave_100k) AS media_grave,
             MEDIAN(tasa_grave_100k) AS mediana_grave,
             STDDEV(tasa_grave_100k) AS sd_grave,
+            MAX(tasa_grave_100k) - MIN(tasa_grave_100k) AS rango_grave,
             quantile_cont(tasa_grave_100k, 0.25) AS q1_grave,
             quantile_cont(tasa_grave_100k, 0.75) AS q3_grave,
             quantile_cont(tasa_grave_100k, 0.75) - quantile_cont(tasa_grave_100k, 0.25) AS iqr_grave,
@@ -136,6 +136,7 @@ def ejecutar_pipeline_analitico(df_base):
         l.media_grave,
         l.mediana_grave,
         l.sd_grave,
+        l.rango_grave,
         l.q1_grave,
         l.q3_grave,
         l.iqr_grave,
@@ -149,9 +150,10 @@ def ejecutar_pipeline_analitico(df_base):
     CROSS JOIN limites_tukey l;
     """
     con_u2 = duckdb.connect(":memory:")
-con_u2.register("v_dengue_seguro", df_base)
-df_u2 = con_u2.execute(query_u2).df()
-con_u2.close()
+    con_u2.register("v_dengue_seguro", df_base)
+    df_u2 = con_u2.execute(query_u2).df()
+    con_u2.close()
+
     # --- UNIDAD 3: Imputacion por Mediana, Capping (Winsorizacion) y Escalado ---
     df_u3 = df_u2.copy()
     mediana_lluvia = df_u3["mediana_lluvia"].iloc[0]
@@ -164,7 +166,6 @@ con_u2.close()
     df_u3["precipitacion_limpia"] = df_u3["precipitacion_mm"].fillna(mediana_lluvia)
 
     # Capping (Winsorizacion) en tasa_grave_100k usando el limite superior de Tukey
-    # Nota: Si IQR = 0 por concentracion en ceros, acotamos al percentil 95 (6.20)
     umbral_capping = lim_sup_grave if lim_sup_grave > 0 else float(np.percentile(df_u3["tasa_grave_100k"], 95))
     df_u3["tasa_grave_capped"] = np.where(
         df_u3["tasa_grave_100k"] > umbral_capping,
@@ -349,7 +350,7 @@ st.markdown("---")
 # 6. Navegacion por Pestanas Siguiendo el Arco Narrativo (Unidades 1 a 6)
 tab_resumen, tab_u1_u3, tab_u4, tab_u5 = st.tabs([
     "1. Panorama Ejecutivo y Focos Rojos (U6)",
-    "2. Auditoria Etica, Tukey y Limpieza (U1 - U3)",
+    "2. Auditoria Etica, Descriptiva y Limpieza (U1 - U3)",
     "3. Inferencia Estadistica y Clima (U4)",
     "4. Segmentacion Inteligente y Plan de Accion (U5)"
 ])
@@ -416,9 +417,9 @@ with tab_resumen:
         "climaticas modelan el comportamiento territorial de las 3 jurisdicciones sanitarias."
     )
 
-# --- PESTANA 2: AUDITORIA ETICA, TUKEY Y LIMPIEZA (UNIDADES 1, 2 Y 3) ---
+# --- PESTANA 2: AUDITORIA ETICA, DESCRIPTIVA, TUKEY Y LIMPIEZA (UNIDADES 1, 2 Y 3) ---
 with tab_u1_u3:
-    st.subheader("Trazabilidad del Pipeline: Privacidad, Deteccion de Anomalias y Saneamiento")
+    st.subheader("Trazabilidad del Pipeline: Privacidad, Estadistica Descriptiva y Saneamiento")
 
     col_u1, col_u2 = st.columns(2)
     with col_u1:
@@ -438,35 +439,42 @@ with tab_u1_u3:
         tabla_antes_despues = pd.DataFrame({
             "Metrica de Calidad": [
                 "Valores nulos en precipitacion_mm",
-                "Media tasa_grave_100k",
+                "Media vs. Mediana tasa_grave_100k",
                 "Desviacion estandar tasa_grave_100k",
                 "Valor maximo tasa_grave_100k"
             ],
             "Antes de Limpieza (Crudo)": [
                 f"{meta_u3['nulos_antes']} registros nulos",
-                f"{meta_u3['media_grave_antes']:.2f}",
-                f"{meta_u3['sd_grave_antes']:.2f}",
+                f"Media: {meta_u3['media_grave_antes']:.2f} | Mediana: {df_final['mediana_grave'].iloc[0]:.2f}",
+                f"{meta_u3['sd_grave_antes']:.2f} (Rango: {df_final['rango_grave'].iloc[0]:.2f})",
                 f"{df_final['tasa_grave_100k'].max():.2f} (Atlatlahucan)"
             ],
             "Despues de Limpieza (Imputacion + Capping)": [
                 f"{meta_u3['nulos_despues']} nulos (Mediana = {meta_u3['mediana_lluvia']:.1f} mm)",
-                f"{meta_u3['media_grave_despues']:.2f}",
+                f"Media: {meta_u3['media_grave_despues']:.2f} | Mediana: {df_final['mediana_grave'].iloc[0]:.2f}",
                 f"{meta_u3['sd_grave_despues']:.2f}",
                 f"{df_final['tasa_grave_capped'].max():.2f} (Winsorizado P95)"
             ]
         })
         st.dataframe(tabla_antes_despues, use_container_width=True, hide_index=True)
 
-    st.markdown("**3. Deteccion de Anomalias (Regla de Tukey - Unidad 2) y Efecto del Capping (Unidad 3)**")
-    fig3, ax3 = plt.subplots(1, 2, figsize=(12, 3.8))
+    st.markdown("**3. Exploracion Descriptiva (Histograma - U2) y Deteccion de Anomalias / Capping (Tukey - U2/U3)**")
+    fig3, ax3 = plt.subplots(1, 3, figsize=(14, 3.8))
 
-    sns.boxplot(x=df_final["tasa_grave_100k"], color=COLOR_FOCO_ROJO, ax=ax3[0], width=0.4)
-    ax3[0].set_title("Antes: Tasa grave cruda con outlier extremo (27.25)", fontsize=10.5, fontweight="bold")
-    ax3[0].set_xlabel("Tasa Dengue Grave por 100k hab.")
+    sns.histplot(df_final["temp_media_c"], kde=True, color=COLOR_NEUTRO, ax=ax3[0], bins=8)
+    ax3[0].axvline(df_final["temp_media_c"].mean(), color=COLOR_FOCO_ROJO, linestyle="--", label="Media")
+    ax3[0].axvline(df_final["temp_media_c"].median(), color="#1E293B", linestyle="-", label="Mediana")
+    ax3[0].set_title("Distribucion termica (U2)", fontsize=10, fontweight="bold")
+    ax3[0].set_xlabel("Temperatura media (C)")
+    ax3[0].legend(frameon=False, fontsize=8)
 
-    sns.boxplot(x=df_final["tasa_grave_capped"], color=COLOR_ALERTA, ax=ax3[1], width=0.4)
-    ax3[1].set_title("Despues: Tasa grave acotada por Capping (Max 6.20)", fontsize=10.5, fontweight="bold")
-    ax3[1].set_xlabel("Tasa Dengue Grave acotada por 100k hab.")
+    sns.boxplot(x=df_final["tasa_grave_100k"], color=COLOR_FOCO_ROJO, ax=ax3[1], width=0.4)
+    ax3[1].set_title("Antes: Outlier Tukey (27.25)", fontsize=10, fontweight="bold")
+    ax3[1].set_xlabel("Tasa Grave cruda / 100k hab.")
+
+    sns.boxplot(x=df_final["tasa_grave_capped"], color=COLOR_ALERTA, ax=ax3[2], width=0.4)
+    ax3[2].set_title("Despues: Capping (Max 6.20)", fontsize=10, fontweight="bold")
+    ax3[2].set_xlabel("Tasa Grave acotada / 100k hab.")
 
     plt.tight_layout()
     st.pyplot(fig3)
@@ -474,7 +482,7 @@ with tab_u1_u3:
 
 # --- PESTANA 3: INFERENCIA ESTADISTICA Y CLIMA (UNIDAD 4) ---
 with tab_u4:
-    st.subheader("Contrastacion de Hipotesis y Relacion Climatica")
+    st.subheader("Contrastacion de Hipotesis (Prueba t-Student) y Relacion Climatica (OLS)")
     st.markdown(
         f"**Prueba t de Student (Jurisdiccion III Cuautla vs. Jurisdiccion I Cuernavaca):** "
         f"Diferencia de medias = **{res_u4['diff_medias']:.2f}** casos/100k hab., "
@@ -485,7 +493,17 @@ with tab_u4:
 
     c_u4_1, c_u4_2 = st.columns(2)
     with c_u4_1:
-        fig4, ax4 = plt.subplots(figsize=(6.5, 4.3))
+        # Grafica 1 U4: Heatmap de correlacion de Pearson
+        cols_corr = ["tasa_total_100k", "tasa_grave_capped", "temp_media_c", "precipitacion_limpia"]
+        corr_matrix = df_final[cols_corr].corr()
+        fig_hm, ax_hm = plt.subplots(figsize=(6.5, 4.0))
+        sns.heatmap(corr_matrix, annot=True, fmt=".2f", cmap="RdBu_r", vmin=-1, vmax=1, ax=ax_hm, cbar=False)
+        ax_hm.set_title("Matriz de Correlacion de Pearson (Variables Clave)", fontsize=10, fontweight="bold", loc="left")
+        st.pyplot(fig_hm)
+        plt.close(fig_hm)
+
+        # Grafica 2 U4: Dispersion + Recta OLS
+        fig4, ax4 = plt.subplots(figsize=(6.5, 4.0))
         ax4.scatter(df_final["temp_media_c"], df_final["tasa_total_100k"], color=COLOR_NEUTRO, s=55, label="Municipios")
         focos = df_final[df_final["tasa_total_100k"] >= 6.0]
         ax4.scatter(focos["temp_media_c"], focos["tasa_total_100k"], color=COLOR_FOCO_ROJO, s=75, label="Focos Rojos")
@@ -497,7 +515,7 @@ with tab_u4:
             label=f"Recta OLS (R2 adj = {res_u4['r2_adj']:.3f})"
         )
         ax4.set_title(
-            "La temperatura por si sola no explica los brotes agudos (Correlacion != Causalidad)",
+            "La temperatura por si sola no explica los brotes agudos",
             fontsize=10, fontweight="bold", loc="left"
         )
         ax4.set_xlabel("Temperatura media anual (C)")
@@ -507,7 +525,24 @@ with tab_u4:
         plt.close(fig4)
 
     with c_u4_2:
-        fig5, ax5 = plt.subplots(figsize=(6.5, 4.3))
+        # Grafica 3 U4: Boxplot comparativo de prueba t
+        df_sub_t = df_final[df_final["jurisdiccion"].isin(["Jurisdiccion I Cuernavaca", "Jurisdiccion III Cuautla"])]
+        fig_box_t, ax_box_t = plt.subplots(figsize=(6.5, 4.0))
+        sns.boxplot(
+            data=df_sub_t, x="jurisdiccion", y="tasa_total_100k",
+            palette=[COLOR_NEUTRO, COLOR_ALERTA], width=0.4, ax=ax_box_t
+        )
+        ax_box_t.set_title(
+            f"Comparativa Prueba t: No hay diferencia global significativa (p = {res_u4['p_val_t']:.3f})",
+            fontsize=10, fontweight="bold", loc="left"
+        )
+        ax_box_t.set_xlabel("")
+        ax_box_t.set_ylabel("Tasa total por 100k hab.")
+        st.pyplot(fig_box_t)
+        plt.close(fig_box_t)
+
+        # Grafica 4 U4: Histograma + KDE de residuos
+        fig5, ax5 = plt.subplots(figsize=(6.5, 4.0))
         sns.histplot(df_final["residuos_ols"], kde=True, color=COLOR_NEUTRO, ax=ax5, bins=10)
         ax5.axvline(0, color=COLOR_FOCO_ROJO, linestyle="--", linewidth=1.5)
         ax5.set_title(
