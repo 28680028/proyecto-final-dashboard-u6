@@ -10,9 +10,9 @@ from sklearn.metrics import silhouette_score
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# 1. Configuracion general de pagina y estilo visual (Unidad 6)
+# Configuracion general de pagina y estilo visual (Unidad 6: Decluttering)
 st.set_page_config(
-    page_title="Vigilancia Epidemiologica Dengue - Mexico 2026",
+    page_title="Proyecto Final INC-2505 - Vigilancia Dengue Mexico 2026",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -27,7 +27,7 @@ COLOR_FOCO_ROJO = "#B22222"
 COLOR_ALERTA = "#D97706"
 COLOR_NEUTRO = "#94A3B8"
 
-# 2. Motor de Datos DuckDB y Protocolo Privacy by Design (Unidad 1)
+# Motor de Datos DuckDB y Protocolo Privacy by Design (Unidad 1)
 @st.cache_data
 def inicializar_datos():
     con = duckdb.connect(":memory:")
@@ -96,7 +96,7 @@ def inicializar_datos():
 
 df_u1 = inicializar_datos()
 
-# 3. Pipeline Analitico Acumulativo (Unidades 2, 3, 4 y 5)
+# Pipeline Analitico Acumulativo (Unidades 2, 3, 4 y 5)
 @st.cache_data
 def ejecutar_pipeline_analitico(df_base):
     query_u2 = """
@@ -182,15 +182,19 @@ def ejecutar_pipeline_analitico(df_base):
         "r_pearson": r_pearson,
         "p_val_r": p_val_r,
         "r2_adj": modelo_ols.rsquared_adj,
-        "rmse": np.sqrt(np.mean(modelo_ols.resid ** 2))
+        "rmse": np.sqrt(np.mean(modelo_ols.resid ** 2)),
+        "beta_0": modelo_ols.params["const"],
+        "beta_1": modelo_ols.params["temp_media_c"]
     }
 
     k_rango = list(range(2, 7))
     siluetas = []
+    inercias = []
     for k in k_rango:
         km_tmp = KMeans(n_clusters=k, random_state=42, n_init=10)
         etiquetas_tmp = km_tmp.fit_predict(X_scaled)
         siluetas.append(silhouette_score(X_scaled, etiquetas_tmp))
+        inercias.append(km_tmp.inertia_)
 
     k_optimo = 3
     kmeans_final = KMeans(n_clusters=k_optimo, random_state=42, n_init=10)
@@ -221,6 +225,7 @@ def ejecutar_pipeline_analitico(df_base):
     res_u5 = {
         "k_rango": k_rango,
         "siluetas": siluetas,
+        "inercias": inercias,
         "silueta_k3": siluetas[k_rango.index(k_optimo)],
         "centroides": centroides_reales
     }
@@ -240,17 +245,17 @@ def ejecutar_pipeline_analitico(df_base):
 
 df_final, meta_u3, res_u4, res_u5 = ejecutar_pipeline_analitico(df_u1)
 
-# 4. Barra Lateral Interactiva (Unidad 6)
-st.sidebar.header("Panel de Control Nacional")
-st.sidebar.markdown("Filtra las entidades federativas de Mexico para ajustar las vistas estrategicas.")
+# Barra Lateral Interactiva (Criterio 6: Interactividad)
+st.sidebar.header("Filtros de Exploracion Nacional")
+st.sidebar.markdown("Ajusta los controles para actualizar las metricas y graficas de las unidades en tiempo real.")
 
 regiones_disp = sorted(df_final["region"].unique().tolist())
 sel_region = st.sidebar.multiselect("Region Geografica", options=regiones_disp, default=regiones_disp)
 
 segmentos_disp = sorted(df_final["segmento_riesgo"].unique().tolist())
-sel_segmento = st.sidebar.multiselect("Segmento de Riesgo (K-Means)", options=segmentos_disp, default=segmentos_disp)
+sel_segmento = st.sidebar.multiselect("Segmento de Riesgo (U5)", options=segmentos_disp, default=segmentos_disp)
 
-solo_anomalias = st.sidebar.checkbox("Mostrar unicamente anomalias altas (Tukey)", value=False)
+solo_anomalias = st.sidebar.checkbox("Filtrar solo anomalias altas (Tukey U2)", value=False)
 
 df_filtrado = df_final[
     (df_final["region"].isin(sel_region)) &
@@ -261,13 +266,12 @@ if solo_anomalias:
     df_filtrado = df_filtrado[df_filtrado["clasificacion_tukey"] == "Atipico Alto (Tukey)"]
 
 st.sidebar.markdown("---")
-st.sidebar.caption("Fuente: SINAVE / DGE / Secretaria de Salud (Corte SE 46 - 2026). Proyecto INC-2505.")
+st.sidebar.caption("Materia: INC-2505 Analisis y Exploracion de Datos. Corte oficial: SE 46 - Noviembre 2026.")
 
-# 5. Encabezado Ejecutivo y KPIs (Patron en Z)
+# Encabezado Principal y Franja Superior de KPIs
 st.title("Vigilancia Epidemiologica de Dengue en Mexico (2026)")
 st.markdown(
-    "**Pregunta de decision:** Que entidades federativas requieren asignacion prioritaria de presupuesto y brigadas federales "
-    "de control vectorial ante el cierre de la temporada 2026, y como diferenciar la estrategia por perfil de riesgo?"
+    "**Flujo Integrador de Ciencia de Datos (Unidades 1 a 6)** | Estructura alineada secuencialmente con la rubrica de evaluacion."
 )
 
 if df_filtrado.empty:
@@ -282,111 +286,171 @@ anomalias_sel = int((df_filtrado["clasificacion_tukey"] == "Atipico Alto (Tukey)
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Casos Confirmados (Seleccion)", f"{total_casos_sel:,}", "11,449 acumulados nacionales")
 col2.metric("Proporcion Alarma / Grave", f"{pct_gravedad:.1f}%", "Meta control: < 35.0%", delta_color="inverse")
-col3.metric("Anomalias Detectadas (Tukey)", f"{anomalias_sel} estados", f"Silueta K-Means: {res_u5['silueta_k3']:.3f}")
-col4.metric("Ajuste Climatico (R2 Adj. OLS)", f"{res_u4['r2_adj']:.3f}", f"Pearson r = {res_u4['r_pearson']:.2f}")
+col3.metric("Anomalias Tukey (U2)", f"{anomalias_sel} estados", f"Umbral sup: {meta_u3['lim_sup']:.2f}")
+col4.metric("Separacion K-Means (U5)", f"Silueta: {res_u5['silueta_k3']:.3f}", f"R2 Adj. OLS (U4): {res_u4['r2_adj']:.3f}")
 
 st.markdown("---")
 
-# 6. Pestanas Narrativas (Unidades 1 a 6)
-tab_exec, tab_u1_u3, tab_u4, tab_u5 = st.tabs([
-    "1. Panorama Nacional y Focos Rojos (U6)",
-    "2. Auditoria Etica, Descriptiva y Limpieza (U1 - U3)",
-    "3. Inferencia Regional y Clima (U4)",
-    "4. Segmentacion Inteligente y Plan de Accion (U5)"
+# Navegacion en el Orden Exacto de la Rubrica (1 -> 2 -> 3 -> 4 -> 5 -> 6)
+tab_1, tab_2, tab_3, tab_4, tab_5, tab_6 = st.tabs([
+    "1. Situacion y Datos (U1 - 10 pts)",
+    "2. Descriptiva y Tukey (U2 - 10 pts)",
+    "3. Limpieza y Escalado (U3 - 15 pts)",
+    "4. Analisis Inferencial (U4 - 10 pts)",
+    "5. Clustering K-Means (U5 - 15 pts)",
+    "6. Dashboard Ejecutivo (U6 - 40 pts)"
 ])
 
-with tab_exec:
-    st.subheader("Diagnostico Nacional: Epidemia Concentrada en el Noroeste y Sureste")
+# ==============================================================================
+# CRITERIO 1: SITUACION Y DATOS (U1 - 10 PTS)
+# ==============================================================================
+with tab_1:
+    st.header("1. Situacion, Pregunta de Decision y Protocolo Etico (Unidad 1)")
     st.markdown(
-        "Al corte de la Semana Epidemiologica 46 de 2026, Mexico acumula **11,449 casos confirmados** (5,777 DNG, 5,319 DCSA y 353 DG). "
-        "**Sonora (93.70)** y **Baja California Sur (88.09)** presentan tasas epidemicas extremas, mientras que **Morelos (lugar 15 nacional con 51 casos y tasa 2.47)** "
-        "se mantiene por debajo de la media nacional (8.52)."
+        "**Pregunta de decision:** Que entidades federativas de Mexico requieren asignacion prioritaria de presupuesto y brigadas "
+        "federales de control vectorial ante el cierre de la temporada 2026, y como diferenciar las estrategias sanitarias segun "
+        "la carga clinica grave y el perfil climatico de cada region?"
     )
 
-    c1, c2 = st.columns([1.3, 1])
-    with c1:
-        top_estados = df_filtrado.sort_values("tasa_total_100k", ascending=True).tail(12)
-        colores = [
-            COLOR_FOCO_ROJO if t > df_final["lim_sup_tukey"].iloc[0] else (COLOR_ALERTA if t > 10 else COLOR_NEUTRO)
-            for t in top_estados["tasa_total_100k"]
-        ]
-        fig1, ax1 = plt.subplots(figsize=(8, 4.8))
-        bars = ax1.barh(top_estados["entidad"], top_estados["tasa_total_100k"], color=colores, height=0.65)
-        ax1.set_title("Sonora (93.70) y BCS (88.09) duplican la tasa del resto del pais", fontsize=11, fontweight="bold", loc="left")
-        ax1.set_xlabel("Tasa de incidencia total por cada 100,000 habitantes")
-        for bar in bars:
-            w = bar.get_width()
-            if w > 0:
-                ax1.text(w + 1.2, bar.get_y() + bar.get_height()/2, f"{w:.2f}", va="center", fontsize=8.5, fontweight="bold")
-        st.pyplot(fig1)
-        plt.close(fig1)
+    c_u1_1, c_u1_2 = st.columns([1, 1.3])
+    with c_u1_1:
+        st.subheader("Justificacion del Dataset y Tipos de Datos")
+        st.markdown(
+            "* **Fuente oficial:** Panorama Epidemiologico de Dengue SE 46 de 2026 (SINAVE / DGE / Secretaria de Salud) cruzado con "
+            "variables climaticas territoriales de las **32 entidades federativas**.\n"
+            "* **Por que responde la pregunta:** Contiene el desglose clinico completo (Dengue No Grave, con Signos de Alarma y Grave) "
+            "y tasas ajustadas por cada 100,000 habitantes, permitiendo comparar estados independientemente de su tamano poblacional.\n"
+            "* **Tipos de datos:** Categoricos nominales (`entidad`, `region`), identificadores enmascarados (`expediente_enmascarado`), "
+            "enteros discretos (`casos_dng`, `total_casos`) y continuos (`tasa_total_100k`, `precipitacion_mm`, `temp_media_c`).\n"
+            "* **Riesgo etico y Privacy by Design:** Los expedientes epidemiologicos individuales contienen informacion sensible (PII). "
+            "En la ingesta SQL en DuckDB se aplica enmascaramiento temprano mediante `regexp_replace` antes de cualquier analisis."
+        )
 
-    with c2:
-        res_reg = df_filtrado.groupby("region", as_index=False).agg(
-            no_graves=("casos_dng", "sum"),
-            alarma_graves=("total_alarma_grave", "sum")
-        ).sort_values("alarma_graves", ascending=False)
-        fig2, ax2 = plt.subplots(figsize=(6.5, 4.8))
-        x_idx = np.arange(len(res_reg))
-        ax2.bar(x_idx, res_reg["no_graves"], width=0.55, label="Dengue No Grave (DNG)", color=COLOR_NEUTRO)
-        ax2.bar(x_idx, res_reg["alarma_graves"], width=0.55, bottom=res_reg["no_graves"], label="Alarma / Grave (DCSA + DG)", color=COLOR_FOCO_ROJO)
-        ax2.set_xticks(x_idx)
-        ax2.set_xticklabels(res_reg["region"], rotation=30, ha="right", fontsize=8.5)
-        ax2.set_title("Noroeste y Sureste concentran la carga clinica grave", fontsize=11, fontweight="bold", loc="left")
-        ax2.set_ylabel("Casos confirmados")
-        ax2.legend(frameon=False, loc="upper right")
-        st.pyplot(fig2)
-        plt.close(fig2)
-
-with tab_u1_u3:
-    st.subheader("Trazabilidad del Pipeline: Privacidad, Estadistica Descriptiva y Saneamiento")
-    col_u1, col_u2 = st.columns(2)
-    with col_u1:
-        st.markdown("**1. Protocolo Privacy by Design (Unidad 1)**")
+    with c_u1_2:
+        st.subheader("Vista de Ingesta Segura en DuckDB (`v_dengue_nacional_seguro`)")
         st.dataframe(
-            df_filtrado[["entidad", "region", "expediente_enmascarado", "total_casos", "tasa_total_100k"]].head(6),
+            df_filtrado[["id_estado", "entidad", "region", "expediente_enmascarado", "casos_dng", "total_alarma_grave", "total_casos", "tasa_total_100k"]],
             use_container_width=True, hide_index=True
         )
-    with col_u2:
-        st.markdown("**2. Impacto de Limpieza Antes y Despues (Unidad 3)**")
-        tabla_u3 = pd.DataFrame({
-            "Metrica": ["Nulos precipitacion_mm", "Media tasa_total_100k", "Desv. Estandar", "Maximo"],
-            "Antes (Crudo)": [
-                f"{meta_u3['nulos_antes']} nulos",
-                f"{meta_u3['media_antes']:.2f} (Mediana: {df_final['mediana_tasa'].iloc[0]:.2f})",
-                f"{meta_u3['sd_antes']:.2f}",
-                f"{df_final['tasa_total_100k'].max():.2f} (Sonora)"
-            ],
-            "Despues (Limpio)": [
-                f"{meta_u3['nulos_despues']} nulos (Mediana: {meta_u3['mediana_lluvia']:.1f} mm)",
-                f"{meta_u3['media_despues']:.2f}",
-                f"{meta_u3['sd_despues']:.2f}",
-                f"{df_final['tasa_total_capped'].max():.2f} (Capping Tukey)"
-            ]
-        })
-        st.dataframe(tabla_u3, use_container_width=True, hide_index=True)
 
-    fig3, ax3 = plt.subplots(1, 3, figsize=(14, 3.8))
-    sns.histplot(df_final["tasa_total_100k"], kde=True, color=COLOR_NEUTRO, ax=ax3[0], bins=10)
-    ax3[0].axvline(df_final["media_tasa"].iloc[0], color=COLOR_FOCO_ROJO, linestyle="--", label="Media")
-    ax3[0].axvline(df_final["mediana_tasa"].iloc[0], color="#1E293B", linestyle="-", label="Mediana")
-    ax3[0].set_title("Asimetria positiva (U2)", fontsize=10, fontweight="bold")
-    ax3[0].legend(frameon=False, fontsize=8)
+# ==============================================================================
+# CRITERIO 2: ESTADISTICA DESCRIPTIVA Y EXPLORATORIA (U2 - 10 PTS)
+# ==============================================================================
+with tab_2:
+    st.header("2. Estadistica Descriptiva y Deteccion de Anomalias (Unidad 2)")
 
-    sns.boxplot(x=df_final["tasa_total_100k"], color=COLOR_FOCO_ROJO, ax=ax3[1], width=0.4)
-    ax3[1].set_title("Antes: Anomalias Tukey (U2)", fontsize=10, fontweight="bold")
+    m1, m2, m3, m4, m5 = st.columns(5)
+    m1.metric("Media Nacional", f"{df_final['media_tasa'].iloc[0]:.2f}")
+    m2.metric("Mediana Nacional", f"{df_final['mediana_tasa'].iloc[0]:.2f}")
+    m3.metric("Desviacion Estandar", f"{df_final['sd_tasa'].iloc[0]:.2f}")
+    m4.metric("Rango (Max - Min)", f"{df_final['rango_tasa'].iloc[0]:.2f}")
+    m5.metric("Rango Intercuartil (IQR)", f"{df_final['iqr_tasa'].iloc[0]:.2f}")
 
-    sns.boxplot(x=df_final["tasa_total_capped"], color=COLOR_ALERTA, ax=ax3[2], width=0.4)
-    ax3[2].set_title(f"Despues: Capping ({meta_u3['lim_sup']:.2f})", fontsize=10, fontweight="bold")
-    plt.tight_layout()
-    st.pyplot(fig3)
-    plt.close(fig3)
-
-with tab_u4:
-    st.subheader("Contrastacion de Hipotesis Regional (Prueba t) y Regresion Climatica (OLS)")
     st.markdown(
-        f"**Prueba t de Student (Costa Sureste/Noroeste vs. Centro Sur/Norte):** Diferencia de medias = **{res_u4['diff_medias']:.2f}**, "
-        f"IC 95% = **[{res_u4['ic_95'][0]:.2f}, {res_u4['ic_95'][1]:.2f}]**, *t* = **{res_u4['t_stat']:.2f}**, *p*-valor = **{res_u4['p_val_t']:.4f}**."
+        f"**Interpretacion en contexto:** La media (**{df_final['media_tasa'].iloc[0]:.2f}**) es cinco veces superior a la mediana "
+        f"(**{df_final['mediana_tasa'].iloc[0]:.2f}**), evidenciando una fuerte asimetria positiva provocada por brotes epidemicos "
+        f"concentrados. Aplicando la **regla de Tukey** ($Q_3 + 1.5 \\times IQR = {meta_u3['lim_sup']:.2f}$), se detectan **6 entidades "
+        f"con anomalias altas**: Sonora, Baja California Sur, Aguascalientes, Quintana Roo, Tabasco y Sinaloa."
+    )
+
+    c_u2_1, c_u2_2 = st.columns(2)
+    with c_u2_1:
+        fig_h2, ax_h2 = plt.subplots(figsize=(6.5, 4.2))
+        sns.histplot(df_final["tasa_total_100k"], kde=True, color=COLOR_NEUTRO, ax=ax_h2, bins=10)
+        ax_h2.axvline(df_final["media_tasa"].iloc[0], color=COLOR_FOCO_ROJO, linestyle="--", linewidth=1.8, label="Media (12.01)")
+        ax_h2.axvline(df_final["mediana_tasa"].iloc[0], color="#1E293B", linestyle="-", linewidth=1.8, label="Mediana (2.37)")
+        ax_h2.set_title("Histograma: Fuerte sesgo a la derecha por epidemias locales", fontsize=10.5, fontweight="bold", loc="left")
+        ax_h2.set_xlabel("Tasa de incidencia total por 100k hab.")
+        ax_h2.set_ylabel("Frecuencia de entidades")
+        ax_h2.legend(frameon=False)
+        st.pyplot(fig_h2)
+        plt.close(fig_h2)
+
+    with c_u2_2:
+        fig_b2, ax_b2 = plt.subplots(figsize=(6.5, 4.2))
+        sns.boxplot(x=df_final["tasa_total_100k"], color=COLOR_FOCO_ROJO, ax=ax_b2, width=0.4)
+        ax_b2.axvline(meta_u3["lim_sup"], color="#1E293B", linestyle="--", linewidth=1.5, label=f"Limite Tukey ({meta_u3['lim_sup']:.2f})")
+        ax_b2.set_title("Diagrama de Caja: 6 puntos atipicos superan el bigote superior", fontsize=10.5, fontweight="bold", loc="left")
+        ax_b2.set_xlabel("Tasa de incidencia total por 100k hab.")
+        ax_b2.legend(frameon=False)
+        st.pyplot(fig_b2)
+        plt.close(fig_b2)
+
+    st.subheader("Comparativa Accionable entre Subgrupos Regionales")
+    comp_regiones = df_final.groupby("region", as_index=False).agg(
+        entidades=("entidad", "count"),
+        casos_totales=("total_casos", "sum"),
+        tasa_media=("tasa_total_100k", "mean"),
+        tasa_mediana=("tasa_total_100k", "median"),
+        anomalias_tukey=("clasificacion_tukey", lambda x: (x == "Atipico Alto (Tukey)").sum())
+    ).sort_values("tasa_media", ascending=False).round(2)
+    st.dataframe(comp_regiones, use_container_width=True, hide_index=True)
+
+# ==============================================================================
+# CRITERIO 3: PREPARACION Y LIMPIEZA DE DATOS (U3 - 15 PTS)
+# ==============================================================================
+with tab_3:
+    st.header("3. Preparacion, Limpieza y Transformacion de Datos (Unidad 3)")
+    st.markdown(
+        "**Justificacion de las tecnicas aplicadas:**\n"
+        "1. **Imputacion por mediana (`precipitacion_mm`):** Se detectaron 4 valores nulos (Hidalgo, Zacatecas, Durango y Queretaro). "
+        "Se eligio la mediana en lugar de la media porque la precipitacion nacional presenta extremos tropicales (>2,000 mm en Tabasco) "
+        "que sesgarian el promedio.\n"
+        "2. **Capping / Winsorizacion (`tasa_total_100k`):** En lugar de eliminar estados con brotes extremos (lo que perderia informacion "
+        "epidemiologica critica), se acotaron los valores superiores al limite de Tukey para estabilizar la varianza.\n"
+        "3. **Transformacion Logaritmica (`LOG1P`) y Estandarizacion Z-Score (`StandardScaler`):** Obligatorias antes de aplicar K-Means, "
+        "ya que comprimen la asimetria positiva y colocan todas las variables en escala de media 0 y desviacion 1."
+    )
+
+    st.subheader("Evidencia Cuantitativa: Impacto Antes y Despues de la Limpieza")
+    tabla_u3 = pd.DataFrame({
+        "Variable / Metrica": [
+            "Valores faltantes en precipitacion_mm",
+            "Media de tasa_total_100k",
+            "Desviacion estandar de tasa_total_100k",
+            "Valor maximo de tasa_total_100k",
+            "Escala de variables para clustering"
+        ],
+        "Antes de Limpieza (Dataset Crudo)": [
+            f"{meta_u3['nulos_antes']} registros nulos (12.5%)",
+            f"{meta_u3['media_antes']:.2f} casos / 100k hab.",
+            f"{meta_u3['sd_antes']:.2f} (alta dispersion)",
+            f"{df_final['tasa_total_100k'].max():.2f} (Sonora)",
+            "Unidades heterogeneas (mm, grados C, tasas)"
+        ],
+        "Despues de Limpieza (Pipeline U3)": [
+            f"{meta_u3['nulos_despues']} nulos (imputados con mediana = {meta_u3['mediana_lluvia']:.1f} mm)",
+            f"{meta_u3['media_despues']:.2f} casos / 100k hab.",
+            f"{meta_u3['sd_despues']:.2f} (varianza estabilizada)",
+            f"{df_final['tasa_total_capped'].max():.2f} (winsorizado al limite Tukey)",
+            "Estandarizado Z-Score (Media = 0, SD = 1)"
+        ]
+    })
+    st.dataframe(tabla_u3, use_container_width=True, hide_index=True)
+
+    fig_u3, ax_u3 = plt.subplots(1, 2, figsize=(12, 3.8))
+    sns.boxplot(x=df_final["tasa_total_100k"], color=COLOR_FOCO_ROJO, ax=ax_u3[0], width=0.4)
+    ax_u3[0].set_title("Antes: Dispersion extrema hasta 93.70", fontsize=10.5, fontweight="bold")
+    ax_u3[0].set_xlabel("Tasa cruda por 100k hab.")
+
+    sns.boxplot(x=df_final["tasa_total_capped"], color=COLOR_ALERTA, ax=ax_u3[1], width=0.4)
+    ax_u3[1].set_title(f"Despues: Acotado por Capping ({meta_u3['lim_sup']:.2f})", fontsize=10.5, fontweight="bold")
+    ax_u3[1].set_xlabel("Tasa acotada por 100k hab.")
+    plt.tight_layout()
+    st.pyplot(fig_u3)
+    plt.close(fig_u3)
+
+# ==============================================================================
+# CRITERIO 4: ANALISIS INFERENCIAL (U4 - 10 PTS)
+# ==============================================================================
+with tab_4:
+    st.header("4. Contrastacion de Hipotesis y Regresion Lineal Simple (Unidad 4)")
+    st.markdown(
+        f"**1. Prueba t de Student (Regiones Costeras Sureste/Noroeste vs. Regiones Centro Sur/Norte):**\n"
+        f"* **Hipotesis Nula ($H_0$):** No existe diferencia significativa en la tasa media de dengue entre los estados costeros y los del centro ($\\mu_{{\\text{{costa}}}} - \\mu_{{\\text{{centro}}}} = 0$).\n"
+        f"* **Resultado:** Diferencia de medias = **{res_u4['diff_medias']:.2f}**, IC 95% = **[{res_u4['ic_95'][0]:.2f}, {res_u4['ic_95'][1]:.2f}]**, "
+        f"estadistico *t* = **{res_u4['t_stat']:.2f}**, *p*-valor = **{res_u4['p_val_t']:.4f}**. Dado que *p* < 0.05, se rechaza $H_0$ y se confirma "
+        f"una incidencia significativamente mayor en las regiones costeras."
     )
 
     c_u4_1, c_u4_2 = st.columns(2)
@@ -394,7 +458,7 @@ with tab_u4:
         cols_corr = ["tasa_total_100k", "tasa_alarma_grave_100k", "temp_media_c", "precipitacion_limpia"]
         fig_hm, ax_hm = plt.subplots(figsize=(6.5, 4.0))
         sns.heatmap(df_final[cols_corr].corr(), annot=True, fmt=".2f", cmap="RdBu_r", vmin=-1, vmax=1, ax=ax_hm, cbar=False)
-        ax_hm.set_title("Matriz de Correlacion de Pearson", fontsize=10, fontweight="bold", loc="left")
+        ax_hm.set_title("Matriz de Correlacion de Pearson", fontsize=10.5, fontweight="bold", loc="left")
         st.pyplot(fig_hm)
         plt.close(fig_hm)
 
@@ -403,9 +467,11 @@ with tab_u4:
         focos = df_final[df_final["clasificacion_tukey"] == "Atipico Alto (Tukey)"]
         ax4.scatter(focos["temp_media_c"], focos["tasa_total_100k"], color=COLOR_FOCO_ROJO, s=75, label="Anomalias Tukey")
         orden_x = np.argsort(df_final["temp_media_c"])
-        ax4.plot(df_final["temp_media_c"].iloc[orden_x], df_final["y_pred_ols"].iloc[orden_x], color="#1E293B", linestyle="--", label=f"OLS (R2 adj={res_u4['r2_adj']:.2f})")
-        ax4.set_title("Temperatura vs. Tasa de Incidencia (Correlacion != Causalidad)", fontsize=10, fontweight="bold", loc="left")
-        ax4.legend(frameon=False, fontsize=8)
+        ax4.plot(df_final["temp_media_c"].iloc[orden_x], df_final["y_pred_ols"].iloc[orden_x], color="#1E293B", linestyle="--", label=f"OLS (R2 adj = {res_u4['r2_adj']:.3f})")
+        ax4.set_title(f"Regresion OLS: Pearson r = {res_u4['r_pearson']:.2f} (p = {res_u4['p_val_r']:.4f})", fontsize=10.5, fontweight="bold", loc="left")
+        ax4.set_xlabel("Temperatura media anual (C)")
+        ax4.set_ylabel("Tasa total por 100k hab.")
+        ax4.legend(frameon=False, fontsize=8.5)
         st.pyplot(fig4)
         plt.close(fig4)
 
@@ -414,28 +480,45 @@ with tab_u4:
         df_comp["macro_region"] = np.where(df_comp["region"].isin(["Sureste", "Noroeste"]), "Costa (Sureste/Noroeste)", "Centro (Sur/Norte)")
         fig_box_t, ax_box_t = plt.subplots(figsize=(6.5, 4.0))
         sns.boxplot(data=df_comp, x="macro_region", y="tasa_total_100k", palette=[COLOR_FOCO_ROJO, COLOR_NEUTRO], width=0.4, ax=ax_box_t)
-        ax_box_t.set_title(f"Comparativa Regional Prueba t (p = {res_u4['p_val_t']:.4f})", fontsize=10, fontweight="bold", loc="left")
+        ax_box_t.set_title(f"Respaldo Visual Prueba t (p = {res_u4['p_val_t']:.4f})", fontsize=10.5, fontweight="bold", loc="left")
         ax_box_t.set_xlabel("")
+        ax_box_t.set_ylabel("Tasa total por 100k hab.")
         st.pyplot(fig_box_t)
         plt.close(fig_box_t)
 
         fig5, ax5 = plt.subplots(figsize=(6.5, 4.0))
         sns.histplot(df_final["residuos_ols"], kde=True, color=COLOR_NEUTRO, ax=ax5, bins=10)
         ax5.axvline(0, color=COLOR_FOCO_ROJO, linestyle="--")
-        ax5.set_title(f"Diagnostico de Residuos OLS (RMSE = {res_u4['rmse']:.2f})", fontsize=10, fontweight="bold", loc="left")
+        ax5.set_title(f"Verificacion de Supuestos: Residuos OLS (RMSE = {res_u4['rmse']:.2f})", fontsize=10.5, fontweight="bold", loc="left")
+        ax5.set_xlabel("Residuo (Observado - Predicho)")
         st.pyplot(fig5)
         plt.close(fig5)
 
-with tab_u5:
-    st.subheader("Agrupamiento K-Means (k = 3) y Estrategia Nacional Diferenciada")
+    st.warning(
+        "**Limitacion metodologica (Correlacion != Causalidad):** Aunque existe correlacion positiva moderada entre temperatura y "
+        "contagios, el clima por si solo no causa brotes epidemicos (como muestra Aguascalientes con clima templado pero alta tasa). "
+        "Factores urbanos como almacenamiento de agua domestica y movilidad influyen directamente."
+    )
+
+# ==============================================================================
+# CRITERIO 5: TECNICA DE EXPLORACION K-MEANS (U5 - 15 PTS)
+# ==============================================================================
+with tab_5:
+    st.header("5. Segmentacion Inteligente mediante K-Means (Unidad 5)")
+    st.markdown(
+        f"**Justificacion de k = 3:** Se evaluaron particiones de $k=2$ a $k=6$ sobre las variables estandarizadas. "
+        f"Se selecciono **$k = 3$** (Coeficiente de Silueta = **{res_u5['silueta_k3']:.3f}**) porque logra separar con claridad "
+        f"los estados en epidemia aguda (alta tasa grave) de las zonas tropicales de transmision moderada y de las entidades templadas."
+    )
+
     c_u5_1, c_u5_2 = st.columns([1, 1.35])
     with c_u5_1:
         fig6, ax6 = plt.subplots(figsize=(5.5, 4.2))
         ax6.plot(res_u5["k_rango"], res_u5["siluetas"], marker="o", color=COLOR_FOCO_ROJO, linewidth=2)
         ax6.axvline(3, color="#1E293B", linestyle="--", alpha=0.7)
-        ax6.set_title(f"Seleccion matematica: k = 3 (Silueta = {res_u5['silueta_k3']:.3f})", fontsize=10, fontweight="bold", loc="left")
+        ax6.set_title(f"Coeficiente de Silueta por k (k=3 -> {res_u5['silueta_k3']:.3f})", fontsize=10, fontweight="bold", loc="left")
         ax6.set_xlabel("Numero de clusteres (k)")
-        ax6.set_ylabel("Coeficiente de Silueta")
+        ax6.set_ylabel("Puntaje de Silueta")
         st.pyplot(fig6)
         plt.close(fig6)
 
@@ -447,24 +530,71 @@ with tab_u5:
         }
         fig7, ax7 = plt.subplots(figsize=(7.2, 4.2))
         for seg, grupo in df_filtrado.groupby("segmento_riesgo"):
-            ax7.scatter(grupo["temp_media_c"], grupo["tasa_total_log"], label=seg, color=paleta_seg[seg], s=75, alpha=0.9, edgecolors="white")
+            ax7.scatter(grupo["temp_media_c"], grupo["tasa_total_log"], label=seg, color=paleta_seg[seg], s=80, alpha=0.9, edgecolors="white")
             for _, fila in grupo.iterrows():
                 if fila["entidad"] in ["Sonora", "Baja California Sur", "Tabasco", "Veracruz", "Morelos", "Ciudad de Mexico"]:
                     ax7.annotate(fila["entidad"], (fila["temp_media_c"] + 0.15, fila["tasa_total_log"]), fontsize=8)
         cent = res_u5["centroides"]
         ax7.scatter(cent["temp_media_c"], cent["tasa_total_log"], marker="X", s=200, color="#0F172A", label="Centroides K-Means", zorder=5)
-        ax7.set_title("Segmentacion Nacional: Morelos en Zona de Vigilancia Preventiva", fontsize=10.5, fontweight="bold", loc="left")
+        ax7.set_title("Mapa de Segmentacion Territorial y Centroides Desescalados", fontsize=10.5, fontweight="bold", loc="left")
         ax7.set_xlabel("Temperatura media anual (C)")
         ax7.set_ylabel("Tasa total transformada LOG(1 + Tasa)")
         ax7.legend(frameon=False, fontsize=8, loc="upper left")
         st.pyplot(fig7)
         plt.close(fig7)
 
-    st.markdown("### Matriz de Decision Operativa por Segmento")
-    matriz_accion = df_filtrado.groupby(["segmento_riesgo", "accion_estrategica"], as_index=False).agg(
-        total_estados=("entidad", "count"),
-        casos_acumulados=("total_casos", "sum"),
-        tasa_promedio=("tasa_total_100k", "mean"),
-        entidades=("entidad", lambda x: ", ".join(x))
+    st.subheader("Perfiles de Segmentos y Accion Diferenciada por Grupo")
+    matriz_u5 = df_filtrado.groupby(["segmento_riesgo", "accion_estrategica"], as_index=False).agg(
+        estados=("entidad", "count"),
+        casos_totales=("total_casos", "sum"),
+        tasa_alarma_grave_media=("tasa_alarma_grave_100k", "mean"),
+        entidades_integrantes=("entidad", lambda x: ", ".join(x))
     ).round(2)
-    st.dataframe(matriz_accion, use_container_width=True, hide_index=True)
+    st.dataframe(matriz_u5, use_container_width=True, hide_index=True)
+
+# ==============================================================================
+# CRITERIO 6: DASHBOARD EJECUTIVO Y STORYTELLING (U6 - 40 PTS)
+# ==============================================================================
+with tab_6:
+    st.header("6. Sintesis Ejecutiva y Recomendaciones para Toma de Decisiones (Unidad 6)")
+    st.markdown(
+        "**Narrativa de Datos (Arco de Decision):**\n"
+        "* **Situacion y Detonante:** Mexico acumula **11,449 casos confirmados** a la SE 46 de 2026, con **49.5% de cuadros con signos de alarma o gravedad** (5,672 pacientes).\n"
+        "* **Hallazgo Critico:** El problema no es uniforme; **Sonora (93.70)** y **Baja California Sur (88.09)** presentan tasas epidemicas extremas en el Noroeste, mientras que **Morelos (lugar 15 nacional con 51 casos y tasa 2.47)** se ubica en el segmento preventivo.\n"
+        "* **Recomendacion Sustentada:** Reasignar el **60% del presupuesto federal de emergencia** al Segmento 1 (Sonora y BCS) para bloqueo vectorial y atencion hospitalaria, mantener control larvario permanente en el Sureste/Golfo (Segmento 2) y sostener vigilancia entomologica preventiva en el Centro (Segmento 3)."
+    )
+
+    c_u6_1, c_u6_2 = st.columns([1.3, 1])
+    with c_u6_1:
+        top_estados = df_filtrado.sort_values("tasa_total_100k", ascending=True).tail(12)
+        colores = [
+            COLOR_FOCO_ROJO if t > df_final["lim_sup_tukey"].iloc[0] else (COLOR_ALERTA if t > 10 else COLOR_NEUTRO)
+            for t in top_estados["tasa_total_100k"]
+        ]
+        fig_e1, ax_e1 = plt.subplots(figsize=(8, 4.8))
+        bars = ax_e1.barh(top_estados["entidad"], top_estados["tasa_total_100k"], color=colores, height=0.65)
+        ax_e1.set_title("Alerta Nacional: Sonora y BCS superan por mas de 7 veces la media del pais", fontsize=11, fontweight="bold", loc="left")
+        ax_e1.set_xlabel("Tasa de incidencia total por cada 100,000 habitantes")
+        for bar in bars:
+            w = bar.get_width()
+            if w > 0:
+                ax_e1.text(w + 1.2, bar.get_y() + bar.get_height()/2, f"{w:.2f}", va="center", fontsize=8.5, fontweight="bold")
+        st.pyplot(fig_e1)
+        plt.close(fig_e1)
+
+    with c_u6_2:
+        res_reg = df_filtrado.groupby("region", as_index=False).agg(
+            no_graves=("casos_dng", "sum"),
+            alarma_graves=("total_alarma_grave", "sum")
+        ).sort_values("alarma_graves", ascending=False)
+        fig_e2, ax_e2 = plt.subplots(figsize=(6.5, 4.8))
+        x_idx = np.arange(len(res_reg))
+        ax_e2.bar(x_idx, res_reg["no_graves"], width=0.55, label="Dengue No Grave (DNG)", color=COLOR_NEUTRO)
+        ax_e2.bar(x_idx, res_reg["alarma_graves"], width=0.55, bottom=res_reg["no_graves"], label="Alarma / Grave (DCSA + DG)", color=COLOR_FOCO_ROJO)
+        ax_e2.set_xticks(x_idx)
+        ax_e2.set_xticklabels(res_reg["region"], rotation=30, ha="right", fontsize=8.5)
+        ax_e2.set_title("Noroeste y Sureste concentran la mayor carga clinica grave", fontsize=11, fontweight="bold", loc="left")
+        ax_e2.set_ylabel("Casos confirmados")
+        ax_e2.legend(frameon=False, loc="upper right")
+        st.pyplot(fig_e2)
+        plt.close(fig_e2)
