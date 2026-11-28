@@ -30,7 +30,7 @@ COLOR_NEUTRO = "#94A3B8"
 COLOR_FONDO_SUAVE = "#F8FAFC"
 
 # 2. Motor de Datos DuckDB y Protocolo Privacy by Design (Unidad 1)
-@st.cache_resource
+@st.cache_data
 def inicializar_datos():
     con = duckdb.connect(":memory:")
     query_u1 = """
@@ -102,14 +102,15 @@ def inicializar_datos():
     FROM dengue_morelos_raw;
     """
     con.execute(query_u1)
-    return con
+    df_seguro = con.execute("SELECT * FROM v_dengue_seguro").df()
+    con.close()
+    return df_seguro
 
-con = inicializar_datos()
-df_u1 = con.execute("SELECT * FROM v_dengue_seguro").df()
+df_u1 = inicializar_datos()
 
 # 3. Pipeline Analitico Acumulativo (Unidades 2, 3, 4 y 5)
 @st.cache_data
-def ejecutar_pipeline_analitico(_con):
+def ejecutar_pipeline_analitico(df_base):
     # --- UNIDAD 2: Estadistica Descriptiva y Regla de Tukey en DuckDB ---
     query_u2 = """
     WITH stats_base AS (
@@ -147,8 +148,10 @@ def ejecutar_pipeline_analitico(_con):
     FROM v_dengue_seguro v
     CROSS JOIN limites_tukey l;
     """
-    df_u2 = _con.execute(query_u2).df()
-
+    con_u2 = duckdb.connect(":memory:")
+con_u2.register("v_dengue_seguro", df_base)
+df_u2 = con_u2.execute(query_u2).df()
+con_u2.close()
     # --- UNIDAD 3: Imputacion por Mediana, Capping (Winsorizacion) y Escalado ---
     df_u3 = df_u2.copy()
     mediana_lluvia = df_u3["mediana_lluvia"].iloc[0]
@@ -269,7 +272,7 @@ def ejecutar_pipeline_analitico(_con):
 
     return df_u3, metadatos_u3, resultados_u4, resultados_u5
 
-df_final, meta_u3, res_u4, res_u5 = ejecutar_pipeline_analitico(con)
+df_final, meta_u3, res_u4, res_u5 = ejecutar_pipeline_analitico(df_u1)
 
 # 4. Barra Lateral Interactiva (Filtros para la Audiencia - Unidad 6)
 st.sidebar.header("Panel de Control Epidemiologico")
