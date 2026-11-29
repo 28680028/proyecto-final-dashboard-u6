@@ -334,25 +334,8 @@ def ejecutar_pipeline_analitico(df_base):
 df_final, meta_u3, res_u4, res_u5 = ejecutar_pipeline_analitico(df_u1)
 
 # ==============================================================================
-# BARRA LATERAL CON IDENTIDAD VISUAL EPIDEMIOLOGICA
+# BARRA LATERAL INTERACTIVA
 # ==============================================================================
-st.sidebar.markdown("""
-<div style="background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%); padding: 14px; border-radius: 10px; border: 1px solid #334155; margin-bottom: 16px; text-align: center;">
-    <svg width="54" height="54" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="32" cy="32" r="29" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 3"/>
-        <circle cx="32" cy="32" r="21" fill="rgba(239, 68, 68, 0.12)" stroke="#F59E0B" stroke-width="1.5"/>
-        <ellipse cx="32" cy="34" rx="4" ry="11" fill="#F1F5F9"/>
-        <circle cx="32" cy="20" r="3.2" fill="#EF4444"/>
-        <path d="M32 17 L32 10" stroke="#EF4444" stroke-width="2" stroke-linecap="round"/>
-        <path d="M28 28 Q16 20 13 28 Q18 33 28 32" fill="rgba(20, 184, 166, 0.35)" stroke="#14B8A6" stroke-width="1.5"/>
-        <path d="M36 28 Q48 20 51 28 Q46 33 36 32" fill="rgba(20, 184, 166, 0.35)" stroke="#14B8A6" stroke-width="1.5"/>
-        <path d="M28 36 L17 44 M36 36 L47 44 M29 41 L21 51 M35 41 L43 51" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round"/>
-    </svg>
-    <div style="color: #F8FAFC; font-weight: 700; font-size: 0.95rem; margin-top: 6px;">SINAVE / DGE MEXICO</div>
-    <div style="color: #FCA5A5; font-size: 0.75rem; font-weight: 600;">VECTOR AEDES AEGYPTI • SE 46</div>
-</div>
-""", unsafe_allow_html=True)
-
 st.sidebar.header("Filtros de Exploracion")
 regiones_disp = sorted(df_final["region"].unique().tolist())
 sel_region = st.sidebar.multiselect("Region Geografica", options=regiones_disp, default=regiones_disp)
@@ -708,7 +691,6 @@ with tab_5:
 with tab_6:
     st.header("6. Sintesis Ejecutiva y Recomendaciones para Toma de Decisiones (Unidad 6)")
 
-    # Tarjetas Semaforo de Estrategia Ejecutiva (3 columnas)
     card1, card2, card3 = st.columns(3)
     with card1:
         st.markdown(f"""
@@ -735,11 +717,9 @@ with tab_6:
         </div>
         """, unsafe_allow_html=True)
 
-    # Mapa Geografico Epidemiologico de Mexico
     st.subheader("Mapa Geografico de Vigilancia Epidemiologica (32 Entidades Federativas)")
     fig_map, ax_map = plt.subplots(figsize=(12, 5.2))
 
-    # Contorno estilizado de la Republica Mexicana para contexto geografico
     contorno_mex_lon = [
         -117.1, -114.8, -112.5, -109.9, -110.3, -112.0, -114.5, -111.0, -108.0, -105.5,
         -104.3, -101.5, -98.5, -95.0, -92.2, -93.5, -91.5, -90.5, -89.6, -87.1,
@@ -755,7 +735,6 @@ with tab_6:
     ax_map.plot(contorno_mex_lon, contorno_mex_lat, color="#334155", linewidth=1.6, linestyle="-", zorder=1)
     ax_map.fill(contorno_mex_lon, contorno_mex_lat, color="#0F172A", alpha=0.85, zorder=1)
 
-    # Graficar cada entidad filtrada por latitud/longitud
     colores_mapa = [
         COLOR_FOCO_ROJO if t > df_final["lim_sup_tukey"].iloc[0] else (COLOR_ALERTA if t > 10 else COLOR_ACENTO_TEAL)
         for t in df_filtrado["tasa_total_100k"]
@@ -768,7 +747,6 @@ with tab_6:
         edgecolors="#FFFFFF", linewidth=1.2, zorder=3
     )
 
-    # Etiquetas directas en estados clave para lectura inmediata en proyeccion
     estados_etiqueta = ["Sonora", "Baja California Sur", "Aguascalientes", "Quintana Roo", "Tabasco", "Sinaloa", "Veracruz", "Morelos"]
     for _, row in df_filtrado.iterrows():
         if row["entidad"] in estados_etiqueta:
@@ -782,7 +760,6 @@ with tab_6:
                 zorder=4
             )
 
-    # Leyenda manual limpia
     ax_map.scatter([], [], s=180, c=COLOR_FOCO_ROJO, edgecolors="white", label="Anomalia Alta Tukey (> 22.91)")
     ax_map.scatter([], [], s=110, c=COLOR_ALERTA, edgecolors="white", label="Alerta Moderada (10.0 - 22.9)")
     ax_map.scatter([], [], s=65, c=COLOR_ACENTO_TEAL, edgecolors="white", label="Vigilancia Preventiva (< 10.0)")
@@ -796,7 +773,6 @@ with tab_6:
     st.pyplot(fig_map)
     plt.close(fig_map)
 
-    # Graficas comparativas inferiores de la Unidad 6
     c_u6_1, c_u6_2 = st.columns([1.3, 1])
     with c_u6_1:
         top_estados = df_filtrado.sort_values("tasa_total_100k", ascending=True).tail(12)
