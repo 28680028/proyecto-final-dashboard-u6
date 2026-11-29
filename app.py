@@ -19,18 +19,16 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Paleta de alto contraste comoda para proyector (Dark Clinical Theme)
 BG_PRINCIPAL = "#0B1120"
 BG_TARJETA = "#131C31"
 BG_SIDEBAR = "#0F172A"
 TEXTO_PRIMARIO = "#F1F5F9"
 TEXTO_SECUNDARIO = "#94A3B8"
-COLOR_FOCO_ROJO = "#EF4444"   # Rojo alerta epidemiologica
-COLOR_ALERTA = "#F59E0B"      # Ambar precaucion
-COLOR_NEUTRO = "#64748B"      # Gris pizarra medio
-COLOR_ACENTO_TEAL = "#14B8A6" # Verde azulado sanitario
+COLOR_FOCO_ROJO = "#EF4444"
+COLOR_ALERTA = "#F59E0B"
+COLOR_NEUTRO = "#64748B"
+COLOR_ACENTO_TEAL = "#14B8A6"
 
-# Configuracion global de Matplotlib/Seaborn en modo oscuro
 plt.rcParams.update({
     "figure.facecolor": BG_TARJETA,
     "axes.facecolor": BG_TARJETA,
@@ -48,20 +46,16 @@ plt.rcParams.update({
     "font.sans-serif": "DejaVu Sans"
 })
 
-# Inyeccion de CSS personalizado para interfaz oscura y tarjetas clinicas
 st.markdown(f"""
 <style>
-    /* Fondo general de la aplicacion */
     .stApp {{
         background-color: {BG_PRINCIPAL};
         color: {TEXTO_PRIMARIO};
     }}
-    /* Barra lateral */
     section[data-testid="stSidebar"] {{
         background-color: {BG_SIDEBAR};
         border-right: 1px solid #1E293B;
     }}
-    /* Tarjetas de KPIs (st.metric) */
     div[data-testid="stMetric"] {{
         background-color: {BG_TARJETA};
         border: 1px solid #1E293B;
@@ -79,7 +73,6 @@ st.markdown(f"""
         color: {TEXTO_PRIMARIO} !important;
         font-size: 1.75rem;
     }}
-    /* Pestanas de navegacion */
     button[data-baseweb="tab"] {{
         background-color: {BG_TARJETA};
         color: {TEXTO_SECUNDARIO};
@@ -94,7 +87,6 @@ st.markdown(f"""
         color: #FFFFFF !important;
         border-bottom: 3px solid {COLOR_FOCO_ROJO} !important;
     }}
-    /* Contenedores de texto e informacion */
     .clinical-card {{
         background-color: {BG_TARJETA};
         border: 1px solid #1E293B;
@@ -125,42 +117,43 @@ def inicializar_datos():
     query_u1 = """
     CREATE OR REPLACE TABLE dengue_nacional_raw AS
     SELECT * FROM (VALUES
-        (1, 'Sonora', 'Noroeste', 'EXP-SON-9012', 1492, 1415, 62, 2969, 93.70, 46.62, 412.5, 24.8),
-        (2, 'Baja California Sur', 'Noroeste', 'EXP-BCS-4410', 297, 476, 39, 812, 88.09, 55.87, 195.0, 24.2),
-        (3, 'Aguascalientes', 'Centro-Norte', 'EXP-AGS-3319', 365, 258, 11, 634, 40.45, 17.16, 520.4, 18.5),
-        (4, 'Quintana Roo', 'Sureste', 'EXP-QRO-7721', 542, 243, 14, 799, 37.32, 12.00, 1310.2, 26.9),
-        (5, 'Tabasco', 'Sureste', 'EXP-TAB-8814', 437, 456, 18, 911, 36.84, 19.17, 2150.8, 27.4),
-        (6, 'Sinaloa', 'Noroeste', 'EXP-SIN-6602', 413, 449, 55, 917, 28.58, 15.71, 790.3, 25.6),
-        (7, 'Nayarit', 'Occidente', 'EXP-NAY-5518', 82, 202, 20, 304, 22.71, 16.58, 1180.0, 25.1),
-        (8, 'Veracruz', 'Golfo', 'EXP-VER-9901', 833, 680, 41, 1554, 19.16, 8.89, 1540.6, 24.7),
-        (9, 'Chiapas', 'Sureste', 'EXP-CHP-7104', 240, 389, 18, 647, 10.46, 6.58, 1920.4, 25.3),
-        (10, 'Campeche', 'Sureste', 'EXP-CAM-2209', 38, 47, 2, 87, 9.04, 5.10, 1240.0, 26.8),
-        (11, 'Yucatan', 'Sureste', 'EXP-YUC-3108', 92, 66, 1, 159, 6.25, 2.64, 1120.5, 26.5),
-        (12, 'Michoacan', 'Occidente', 'EXP-MIC-4802', 159, 97, 14, 270, 5.31, 2.19, 850.2, 20.9),
-        (13, 'Guanajuato', 'Centro-Norte', 'EXP-GTO-5109', 147, 97, 13, 257, 3.90, 1.67, 610.0, 19.4),
-        (14, 'Jalisco', 'Occidente', 'EXP-JAL-6204', 171, 109, 18, 298, 3.32, 1.41, 910.4, 21.2),
-        (15, 'Morelos', 'Centro-Sur', 'EXP-MOR-1501', 24, 26, 1, 51, 2.47, 1.31, 960.5, 22.8),
-        (16, 'Coahuila', 'Noreste', 'EXP-COA-1903', 27, 50, 1, 78, 2.27, 1.48, 340.2, 22.1),
-        (17, 'Oaxaca', 'Sur', 'EXP-OAX-2807', 26, 55, 9, 90, 2.06, 1.47, 1380.0, 23.5),
-        (18, 'Hidalgo', 'Centro-Sur', 'EXP-HID-1402', 56, 11, 0, 67, 2.01, 0.33, NULL, 17.8),
-        (19, 'San Luis Potosi', 'Centro-Norte', 'EXP-SLP-3904', 26, 23, 3, 52, 1.73, 0.87, 890.1, 21.6),
-        (20, 'Tamaulipas', 'Noreste', 'EXP-TAM-4106', 35, 27, 2, 64, 1.69, 0.76, 780.4, 24.9),
-        (21, 'Zacatecas', 'Centro-Norte', 'EXP-ZAC-1105', 22, 1, 0, 23, 1.33, 0.06, NULL, 16.9),
-        (22, 'Puebla', 'Centro-Sur', 'EXP-PUE-3408', 56, 25, 4, 85, 1.19, 0.41, 940.3, 18.2),
-        (23, 'Chihuahua', 'Noroeste', 'EXP-CHH-2701', 18, 28, 0, 46, 1.13, 0.69, 430.5, 19.1),
-        (24, 'Guerrero', 'Sur', 'EXP-GRO-2905', 12, 28, 0, 40, 1.11, 0.78, 1210.8, 25.4),
-        (25, 'Estado de Mexico', 'Centro-Sur', 'EXP-MEX-5002', 134, 28, 0, 162, 0.91, 0.16, 870.0, 15.4),
-        (26, 'Colima', 'Occidente', 'EXP-COL-1203', 3, 2, 1, 6, 0.78, 0.39, 980.2, 25.8),
-        (27, 'Nuevo Leon', 'Noreste', 'EXP-NLE-3709', 16, 20, 5, 41, 0.63, 0.39, 620.4, 23.0),
-        (28, 'Durango', 'Noroeste', 'EXP-DUR-1604', 8, 4, 0, 12, 0.62, 0.21, NULL, 17.6),
-        (29, 'Baja California', 'Noroeste', 'EXP-BCN-1802', 5, 7, 0, 12, 0.29, 0.17, 210.3, 21.4),
-        (30, 'Queretaro', 'Centro-Norte', 'EXP-QRO-1307', 1, 0, 1, 2, 0.07, 0.04, NULL, 18.8),
-        (31, 'Ciudad de Mexico', 'Centro-Sur', 'EXP-CMX-1001', 0, 0, 0, 0, 0.00, 0.00, 820.1, 16.5),
-        (32, 'Tlaxcala', 'Centro-Sur', 'EXP-TLX-1102', 0, 0, 0, 0, 0.00, 0.00, 790.0, 15.1)
+        (1, 'Sonora', 'Noroeste', 'EXP-SON-9012', 1492, 1415, 62, 2969, 93.70, 46.62, 412.5, 24.8, 29.07, -110.95),
+        (2, 'Baja California Sur', 'Noroeste', 'EXP-BCS-4410', 297, 476, 39, 812, 88.09, 55.87, 195.0, 24.2, 24.14, -110.31),
+        (3, 'Aguascalientes', 'Centro-Norte', 'EXP-AGS-3319', 365, 258, 11, 634, 40.45, 17.16, 520.4, 18.5, 21.88, -102.29),
+        (4, 'Quintana Roo', 'Sureste', 'EXP-QRO-7721', 542, 243, 14, 799, 37.32, 12.00, 1310.2, 26.9, 19.60, -87.90),
+        (5, 'Tabasco', 'Sureste', 'EXP-TAB-8814', 437, 456, 18, 911, 36.84, 19.17, 2150.8, 27.4, 17.98, -92.93),
+        (6, 'Sinaloa', 'Noroeste', 'EXP-SIN-6602', 413, 449, 55, 917, 28.58, 15.71, 790.3, 25.6, 24.80, -107.39),
+        (7, 'Nayarit', 'Occidente', 'EXP-NAY-5518', 82, 202, 20, 304, 22.71, 16.58, 1180.0, 25.1, 21.75, -104.84),
+        (8, 'Veracruz', 'Golfo', 'EXP-VER-9901', 833, 680, 41, 1554, 19.16, 8.89, 1540.6, 24.7, 19.17, -96.13),
+        (9, 'Chiapas', 'Sureste', 'EXP-CHP-7104', 240, 389, 18, 647, 10.46, 6.58, 1920.4, 25.3, 16.75, -93.12),
+        (10, 'Campeche', 'Sureste', 'EXP-CAM-2209', 38, 47, 2, 87, 9.04, 5.10, 1240.0, 26.8, 19.83, -90.53),
+        (11, 'Yucatan', 'Sureste', 'EXP-YUC-3108', 92, 66, 1, 159, 6.25, 2.64, 1120.5, 26.5, 20.97, -89.62),
+        (12, 'Michoacan', 'Occidente', 'EXP-MIC-4802', 159, 97, 14, 270, 5.31, 2.19, 850.2, 20.9, 19.56, -101.70),
+        (13, 'Guanajuato', 'Centro-Norte', 'EXP-GTO-5109', 147, 97, 13, 257, 3.90, 1.67, 610.0, 19.4, 21.01, -101.25),
+        (14, 'Jalisco', 'Occidente', 'EXP-JAL-6204', 171, 109, 18, 298, 3.32, 1.41, 910.4, 21.2, 20.65, -103.34),
+        (15, 'Morelos', 'Centro-Sur', 'EXP-MOR-1501', 24, 26, 1, 51, 2.47, 1.31, 960.5, 22.8, 18.68, -99.10),
+        (16, 'Coahuila', 'Noreste', 'EXP-COA-1903', 27, 50, 1, 78, 2.27, 1.48, 340.2, 22.1, 27.05, -101.70),
+        (17, 'Oaxaca', 'Sur', 'EXP-OAX-2807', 26, 55, 9, 90, 2.06, 1.47, 1380.0, 23.5, 17.07, -96.72),
+        (18, 'Hidalgo', 'Centro-Sur', 'EXP-HID-1402', 56, 11, 0, 67, 2.01, 0.33, NULL, 17.8, 20.09, -98.76),
+        (19, 'San Luis Potosi', 'Centro-Norte', 'EXP-SLP-3904', 26, 23, 3, 52, 1.73, 0.87, 890.1, 21.6, 22.15, -100.98),
+        (20, 'Tamaulipas', 'Noreste', 'EXP-TAM-4106', 35, 27, 2, 64, 1.69, 0.76, 780.4, 24.9, 24.26, -98.83),
+        (21, 'Zacatecas', 'Centro-Norte', 'EXP-ZAC-1105', 22, 1, 0, 23, 1.33, 0.06, NULL, 16.9, 22.77, -102.58),
+        (22, 'Puebla', 'Centro-Sur', 'EXP-PUE-3408', 56, 25, 4, 85, 1.19, 0.41, 940.3, 18.2, 19.04, -98.20),
+        (23, 'Chihuahua', 'Noroeste', 'EXP-CHH-2701', 18, 28, 0, 46, 1.13, 0.69, 430.5, 19.1, 28.63, -106.08),
+        (24, 'Guerrero', 'Sur', 'EXP-GRO-2905', 12, 28, 0, 40, 1.11, 0.78, 1210.8, 25.4, 17.43, -99.54),
+        (25, 'Estado de Mexico', 'Centro-Sur', 'EXP-MEX-5002', 134, 28, 0, 162, 0.91, 0.16, 870.0, 15.4, 19.35, -99.63),
+        (26, 'Colima', 'Occidente', 'EXP-COL-1203', 3, 2, 1, 6, 0.78, 0.39, 980.2, 25.8, 19.24, -103.72),
+        (27, 'Nuevo Leon', 'Noreste', 'EXP-NLE-3709', 16, 20, 5, 41, 0.63, 0.39, 620.4, 23.0, 25.59, -99.99),
+        (28, 'Durango', 'Noroeste', 'EXP-DUR-1604', 8, 4, 0, 12, 0.62, 0.21, NULL, 17.6, 24.02, -104.65),
+        (29, 'Baja California', 'Noroeste', 'EXP-BCN-1802', 5, 7, 0, 12, 0.29, 0.17, 210.3, 21.4, 30.84, -115.28),
+        (30, 'Queretaro', 'Centro-Norte', 'EXP-QRO-1307', 1, 0, 1, 2, 0.07, 0.04, NULL, 18.8, 20.58, -100.38),
+        (31, 'Ciudad de Mexico', 'Centro-Sur', 'EXP-CMX-1001', 0, 0, 0, 0, 0.00, 0.00, 820.1, 16.5, 19.43, -99.13),
+        (32, 'Tlaxcala', 'Centro-Sur', 'EXP-TLX-1102', 0, 0, 0, 0, 0.00, 0.00, 790.0, 15.1, 19.31, -98.24)
     ) AS t(
         id_estado, entidad, region, expediente_pii,
         casos_dng, casos_dcsa, casos_dg, total_casos,
-        tasa_total_100k, tasa_alarma_grave_100k, precipitacion_mm, temp_media_c
+        tasa_total_100k, tasa_alarma_grave_100k, precipitacion_mm, temp_media_c,
+        latitud, longitud
     );
 
     CREATE OR REPLACE VIEW v_dengue_nacional_seguro AS
@@ -177,7 +170,9 @@ def inicializar_datos():
         tasa_total_100k,
         tasa_alarma_grave_100k,
         precipitacion_mm,
-        temp_media_c
+        temp_media_c,
+        latitud,
+        longitud
     FROM dengue_nacional_raw;
     """
     con.execute(query_u1)
@@ -341,12 +336,11 @@ df_final, meta_u3, res_u4, res_u5 = ejecutar_pipeline_analitico(df_u1)
 # ==============================================================================
 # BARRA LATERAL CON IDENTIDAD VISUAL EPIDEMIOLOGICA
 # ==============================================================================
-st.sidebar.markdown(f"""
+st.sidebar.markdown("""
 <div style="background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%); padding: 14px; border-radius: 10px; border: 1px solid #334155; margin-bottom: 16px; text-align: center;">
     <svg width="54" height="54" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="32" cy="32" r="29" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 3"/>
         <circle cx="32" cy="32" r="21" fill="rgba(239, 68, 68, 0.12)" stroke="#F59E0B" stroke-width="1.5"/>
-        <!-- Icono estilizado vector Aedes aegypti / radar sanitario -->
         <ellipse cx="32" cy="34" rx="4" ry="11" fill="#F1F5F9"/>
         <circle cx="32" cy="20" r="3.2" fill="#EF4444"/>
         <path d="M32 17 L32 10" stroke="#EF4444" stroke-width="2" stroke-linecap="round"/>
@@ -398,7 +392,6 @@ st.markdown(f"""
     </div>
     <div style="text-align: right;">
         <svg width="150" height="72" viewBox="0 0 150 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Pulso epidemiologico / curva epidemica estilizada -->
             <rect x="2" y="2" width="146" height="68" rx="10" fill="rgba(11,17,32,0.65)" stroke="#334155"/>
             <path d="M12 52 L34 52 L44 38 L54 56 L66 16 L78 58 L90 32 L102 48 L138 48"
                   stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -414,7 +407,6 @@ if df_filtrado.empty:
     st.warning("No hay entidades federativas que coincidan con los filtros seleccionados.")
     st.stop()
 
-# Franja Superior de KPIs
 total_casos_sel = int(df_filtrado["total_casos"].sum())
 alarma_grave_sel = int(df_filtrado["total_alarma_grave"].sum())
 pct_gravedad = (alarma_grave_sel / total_casos_sel * 100) if total_casos_sel > 0 else 0.0
@@ -445,7 +437,7 @@ tab_1, tab_2, tab_3, tab_4, tab_5, tab_6 = st.tabs([
 # ------------------------------------------------------------------------------
 with tab_1:
     st.header("1. Situacion, Pregunta de Decision y Protocolo Etico (Unidad 1)")
-    st.markdown(f"""
+    st.markdown("""
     <div class="clinical-card">
         <strong style="color: #FCA5A5;">Pregunta de decision:</strong> Que entidades federativas de Mexico requieren asignacion prioritaria
         de presupuesto y brigadas federales de control vectorial ante el cierre de la temporada 2026, y como diferenciar las
@@ -453,7 +445,7 @@ with tab_1:
     </div>
     """, unsafe_allow_html=True)
 
-    c_u1_1, c_u1_2 = st.columns([1, 1.3])
+    c_u1_1, c_u1_2 = st.columns([1, 1.35])
     with c_u1_1:
         st.subheader("Justificacion del Dataset y Tipos de Datos")
         st.markdown(
@@ -470,8 +462,22 @@ with tab_1:
     with c_u1_2:
         st.subheader("Vista de Ingesta Segura en DuckDB (`v_dengue_nacional_seguro`)")
         st.dataframe(
-            df_filtrado[["id_estado", "entidad", "region", "expediente_enmascarado", "casos_dng", "total_alarma_grave", "total_casos", "tasa_total_100k"]],
-            use_container_width=True, hide_index=True
+            df_filtrado[["entidad", "region", "expediente_enmascarado", "total_alarma_grave", "total_casos", "tasa_total_100k"]],
+            column_config={
+                "entidad": "Entidad",
+                "region": "Region",
+                "expediente_enmascarado": "Expediente (PII)",
+                "total_alarma_grave": st.column_config.NumberColumn("Alarma/Grave", format="%d"),
+                "total_casos": st.column_config.NumberColumn("Total Casos", format="%d"),
+                "tasa_total_100k": st.column_config.ProgressColumn(
+                    "Tasa / 100k hab.",
+                    format="%.2f",
+                    min_value=0,
+                    max_value=95
+                )
+            },
+            use_container_width=True,
+            hide_index=True
         )
 
 # ------------------------------------------------------------------------------
@@ -701,14 +707,96 @@ with tab_5:
 # ------------------------------------------------------------------------------
 with tab_6:
     st.header("6. Sintesis Ejecutiva y Recomendaciones para Toma de Decisiones (Unidad 6)")
-    st.markdown(f"""
-    <div class="clinical-card">
-        <p style="margin-bottom: 8px;"><strong style="color: #FCA5A5;">Situacion y Detonante:</strong> Mexico acumula <strong>11,449 casos confirmados</strong> a la SE 46 de 2026, con <strong>49.5% de cuadros con signos de alarma o gravedad</strong> (5,672 pacientes).</p>
-        <p style="margin-bottom: 8px;"><strong style="color: #FCD34D;">Hallazgo Critico:</strong> El problema no es uniforme; <strong>Sonora (93.70)</strong> y <strong>Baja California Sur (88.09)</strong> presentan tasas epidemicas extremas en el Noroeste, mientras que <strong>Morelos (lugar 15 nacional con 51 casos y tasa 2.47)</strong> se ubica en el segmento preventivo.</p>
-        <p style="margin-bottom: 0;"><strong style="color: #5EEAD4;">Recomendacion Sustentada:</strong> Reasignar el <strong>60% del presupuesto federal de emergencia</strong> al Segmento 1 (Sonora y BCS) para bloqueo vectorial y atencion hospitalaria, mantener control larvario permanente en el Sureste/Golfo (Segmento 2) y sostener vigilancia entomologica preventiva en el Centro (Segmento 3).</p>
-    </div>
-    """, unsafe_allow_html=True)
 
+    # Tarjetas Semaforo de Estrategia Ejecutiva (3 columnas)
+    card1, card2, card3 = st.columns(3)
+    with card1:
+        st.markdown(f"""
+        <div class="clinical-card" style="border-top: 4px solid {COLOR_FOCO_ROJO};">
+            <div style="color: #FCA5A5; font-weight: 800; font-size: 0.9rem;">PRIORIDAD 1 • EMERGENCIA EPIDEMICA</div>
+            <div style="color: #F8FAFC; font-size: 1.15rem; font-weight: 700; margin: 4px 0;">Sonora y Baja California Sur</div>
+            <div style="color: #CBD5E1; font-size: 0.85rem;">Tasas de <strong>93.70</strong> y <strong>88.09</strong> por 100k hab. Asignar <strong>60% del fondo de emergencia</strong>, nebulizacion espacial y reconversion hospitalaria.</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with card2:
+        st.markdown(f"""
+        <div class="clinical-card" style="border-top: 4px solid {COLOR_ALERTA};">
+            <div style="color: #FCD34D; font-weight: 800; font-size: 0.9rem;">PRIORIDAD 2 • CONTROL TROPICAL</div>
+            <div style="color: #F8FAFC; font-size: 1.15rem; font-weight: 700; margin: 4px 0;">Sureste, Golfo y Occidente</div>
+            <div style="color: #CBD5E1; font-size: 0.85rem;">Alta circulacion endemica (Tabasco, Q. Roo, Veracruz, Sinaloa). Mantener <strong>control larvario permanente</strong> y vigilancia de serotipos.</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with card3:
+        st.markdown(f"""
+        <div class="clinical-card" style="border-top: 4px solid {COLOR_ACENTO_TEAL};">
+            <div style="color: #5EEAD4; font-weight: 800; font-size: 0.9rem;">PRIORIDAD 3 • VIGILANCIA PREVENTIVA</div>
+            <div style="color: #F8FAFC; font-size: 1.15rem; font-weight: 700; margin: 4px 0;">Centro-Sur y Centro-Norte</div>
+            <div style="color: #CBD5E1; font-size: 0.85rem;">Incluye <strong>Morelos (tasa 2.47, lugar 15 nacional)</strong>. Sostener red de ovitrampas, saneamiento basico y atencion a brotes puntuales (Ags).</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    # Mapa Geografico Epidemiologico de Mexico
+    st.subheader("Mapa Geografico de Vigilancia Epidemiologica (32 Entidades Federativas)")
+    fig_map, ax_map = plt.subplots(figsize=(12, 5.2))
+
+    # Contorno estilizado de la Republica Mexicana para contexto geografico
+    contorno_mex_lon = [
+        -117.1, -114.8, -112.5, -109.9, -110.3, -112.0, -114.5, -111.0, -108.0, -105.5,
+        -104.3, -101.5, -98.5, -95.0, -92.2, -93.5, -91.5, -90.5, -89.6, -87.1,
+        -87.8, -88.3, -91.0, -92.5, -94.5, -96.2, -97.4, -97.1, -99.5, -101.0,
+        -103.5, -106.5, -108.2, -111.0, -114.8, -117.1
+    ]
+    contorno_mex_lat = [
+        32.5, 31.8, 28.0, 24.0, 22.9, 24.8, 28.5, 31.3, 27.0, 23.2,
+        19.1, 17.6, 16.2, 16.0, 14.6, 16.5, 17.8, 18.5, 21.3, 21.5,
+        18.5, 18.0, 18.6, 18.5, 18.2, 19.2, 22.2, 25.9, 27.5, 29.5,
+        29.0, 31.8, 31.3, 31.3, 32.4, 32.5
+    ]
+    ax_map.plot(contorno_mex_lon, contorno_mex_lat, color="#334155", linewidth=1.6, linestyle="-", zorder=1)
+    ax_map.fill(contorno_mex_lon, contorno_mex_lat, color="#0F172A", alpha=0.85, zorder=1)
+
+    # Graficar cada entidad filtrada por latitud/longitud
+    colores_mapa = [
+        COLOR_FOCO_ROJO if t > df_final["lim_sup_tukey"].iloc[0] else (COLOR_ALERTA if t > 10 else COLOR_ACENTO_TEAL)
+        for t in df_filtrado["tasa_total_100k"]
+    ]
+    tamanos_mapa = np.clip(df_filtrado["tasa_total_100k"] * 6.5, 55, 620)
+
+    ax_map.scatter(
+        df_filtrado["longitud"], df_filtrado["latitud"],
+        s=tamanos_mapa, c=colores_mapa, alpha=0.88,
+        edgecolors="#FFFFFF", linewidth=1.2, zorder=3
+    )
+
+    # Etiquetas directas en estados clave para lectura inmediata en proyeccion
+    estados_etiqueta = ["Sonora", "Baja California Sur", "Aguascalientes", "Quintana Roo", "Tabasco", "Sinaloa", "Veracruz", "Morelos"]
+    for _, row in df_filtrado.iterrows():
+        if row["entidad"] in estados_etiqueta:
+            offset_x = 0.45 if row["entidad"] != "Baja California Sur" else -3.8
+            offset_y = 0.35 if row["entidad"] != "Morelos" else -0.65
+            ax_map.annotate(
+                f"{row['entidad']} ({row['tasa_total_100k']:.1f})",
+                (row["longitud"] + offset_x, row["latitud"] + offset_y),
+                fontsize=8.5, fontweight="bold", color=TEXTO_PRIMARIO,
+                bbox=dict(boxstyle="round,pad=0.2", fc="#0B1120", ec="#334155", alpha=0.85),
+                zorder=4
+            )
+
+    # Leyenda manual limpia
+    ax_map.scatter([], [], s=180, c=COLOR_FOCO_ROJO, edgecolors="white", label="Anomalia Alta Tukey (> 22.91)")
+    ax_map.scatter([], [], s=110, c=COLOR_ALERTA, edgecolors="white", label="Alerta Moderada (10.0 - 22.9)")
+    ax_map.scatter([], [], s=65, c=COLOR_ACENTO_TEAL, edgecolors="white", label="Vigilancia Preventiva (< 10.0)")
+    ax_map.legend(frameon=True, facecolor=BG_PRINCIPAL, edgecolor="#334155", loc="lower left", fontsize=8.5)
+
+    ax_map.set_title("Distribucion Espacial de Incidencia: Focos Epidemicos en Noroeste y Sureste (SE 46 - 2026)", fontsize=11, fontweight="bold", loc="left")
+    ax_map.set_xlabel("Longitud (Oeste)")
+    ax_map.set_ylabel("Latitud (Norte)")
+    ax_map.set_xlim(-118.5, -85.5)
+    ax_map.set_ylim(13.8, 33.5)
+    st.pyplot(fig_map)
+    plt.close(fig_map)
+
+    # Graficas comparativas inferiores de la Unidad 6
     c_u6_1, c_u6_2 = st.columns([1.3, 1])
     with c_u6_1:
         top_estados = df_filtrado.sort_values("tasa_total_100k", ascending=True).tail(12)
@@ -716,9 +804,9 @@ with tab_6:
             COLOR_FOCO_ROJO if t > df_final["lim_sup_tukey"].iloc[0] else (COLOR_ALERTA if t > 10 else COLOR_NEUTRO)
             for t in top_estados["tasa_total_100k"]
         ]
-        fig_e1, ax_e1 = plt.subplots(figsize=(8, 4.8))
+        fig_e1, ax_e1 = plt.subplots(figsize=(8, 4.6))
         bars = ax_e1.barh(top_estados["entidad"], top_estados["tasa_total_100k"], color=colores, height=0.65)
-        ax_e1.set_title("Alerta Nacional: Sonora y BCS superan por mas de 7 veces la media del pais", fontsize=11, fontweight="bold", loc="left")
+        ax_e1.set_title("Alerta Nacional: Sonora y BCS superan por mas de 7 veces la media del pais", fontsize=10.5, fontweight="bold", loc="left")
         ax_e1.set_xlabel("Tasa de incidencia total por cada 100,000 habitantes")
         for bar in bars:
             w = bar.get_width()
@@ -732,13 +820,13 @@ with tab_6:
             no_graves=("casos_dng", "sum"),
             alarma_graves=("total_alarma_grave", "sum")
         ).sort_values("alarma_graves", ascending=False)
-        fig_e2, ax_e2 = plt.subplots(figsize=(6.5, 4.8))
+        fig_e2, ax_e2 = plt.subplots(figsize=(6.5, 4.6))
         x_idx = np.arange(len(res_reg))
         ax_e2.bar(x_idx, res_reg["no_graves"], width=0.55, label="Dengue No Grave (DNG)", color=COLOR_NEUTRO)
         ax_e2.bar(x_idx, res_reg["alarma_graves"], width=0.55, bottom=res_reg["no_graves"], label="Alarma / Grave (DCSA + DG)", color=COLOR_FOCO_ROJO)
         ax_e2.set_xticks(x_idx)
         ax_e2.set_xticklabels(res_reg["region"], rotation=30, ha="right", fontsize=8.5)
-        ax_e2.set_title("Noroeste y Sureste concentran la mayor carga clinica grave", fontsize=11, fontweight="bold", loc="left")
+        ax_e2.set_title("Noroeste y Sureste concentran la mayor carga clinica grave", fontsize=10.5, fontweight="bold", loc="left")
         ax_e2.set_ylabel("Casos confirmados")
         ax_e2.legend(frameon=False, loc="upper right")
         st.pyplot(fig_e2)
