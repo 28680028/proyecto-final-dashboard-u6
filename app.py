@@ -10,24 +10,115 @@ from sklearn.metrics import silhouette_score
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# Configuracion general de pagina y estilo visual (Unidad 6: Decluttering)
+# ==============================================================================
+# CONFIGURACION GENERAL Y TEMA OSCURO EPIDEMIOLOGICO (PROYECCION SIN DESLUMBRAMIENTO)
+# ==============================================================================
 st.set_page_config(
     page_title="Proyecto Final INC-2505 - Vigilancia Dengue Mexico 2026",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-plt.rcParams["axes.spines.top"] = False
-plt.rcParams["axes.spines.right"] = False
-plt.rcParams["axes.grid"] = True
-plt.rcParams["grid.alpha"] = 0.25
-plt.rcParams["font.sans-serif"] = "DejaVu Sans"
+# Paleta de alto contraste comoda para proyector (Dark Clinical Theme)
+BG_PRINCIPAL = "#0B1120"
+BG_TARJETA = "#131C31"
+BG_SIDEBAR = "#0F172A"
+TEXTO_PRIMARIO = "#F1F5F9"
+TEXTO_SECUNDARIO = "#94A3B8"
+COLOR_FOCO_ROJO = "#EF4444"   # Rojo alerta epidemiologica
+COLOR_ALERTA = "#F59E0B"      # Ambar precaucion
+COLOR_NEUTRO = "#64748B"      # Gris pizarra medio
+COLOR_ACENTO_TEAL = "#14B8A6" # Verde azulado sanitario
 
-COLOR_FOCO_ROJO = "#B22222"
-COLOR_ALERTA = "#D97706"
-COLOR_NEUTRO = "#94A3B8"
+# Configuracion global de Matplotlib/Seaborn en modo oscuro
+plt.rcParams.update({
+    "figure.facecolor": BG_TARJETA,
+    "axes.facecolor": BG_TARJETA,
+    "axes.edgecolor": "#334155",
+    "axes.labelcolor": TEXTO_PRIMARIO,
+    "axes.titlecolor": TEXTO_PRIMARIO,
+    "xtick.color": TEXTO_SECUNDARIO,
+    "ytick.color": TEXTO_SECUNDARIO,
+    "text.color": TEXTO_PRIMARIO,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "grid.color": "#334155",
+    "grid.alpha": 0.35,
+    "font.sans-serif": "DejaVu Sans"
+})
 
-# Motor de Datos DuckDB y Protocolo Privacy by Design (Unidad 1)
+# Inyeccion de CSS personalizado para interfaz oscura y tarjetas clinicas
+st.markdown(f"""
+<style>
+    /* Fondo general de la aplicacion */
+    .stApp {{
+        background-color: {BG_PRINCIPAL};
+        color: {TEXTO_PRIMARIO};
+    }}
+    /* Barra lateral */
+    section[data-testid="stSidebar"] {{
+        background-color: {BG_SIDEBAR};
+        border-right: 1px solid #1E293B;
+    }}
+    /* Tarjetas de KPIs (st.metric) */
+    div[data-testid="stMetric"] {{
+        background-color: {BG_TARJETA};
+        border: 1px solid #1E293B;
+        border-left: 4px solid {COLOR_FOCO_ROJO};
+        padding: 14px 18px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }}
+    div[data-testid="stMetricLabel"] > div {{
+        color: {TEXTO_SECUNDARIO} !important;
+        font-weight: 600;
+        font-size: 0.88rem;
+    }}
+    div[data-testid="stMetricValue"] > div {{
+        color: {TEXTO_PRIMARIO} !important;
+        font-size: 1.75rem;
+    }}
+    /* Pestanas de navegacion */
+    button[data-baseweb="tab"] {{
+        background-color: {BG_TARJETA};
+        color: {TEXTO_SECUNDARIO};
+        border-radius: 8px 8px 0 0;
+        border: 1px solid #1E293B;
+        margin-right: 4px;
+        padding: 8px 16px;
+        font-weight: 600;
+    }}
+    button[data-baseweb="tab"][aria-selected="true"] {{
+        background-color: #1E293B !important;
+        color: #FFFFFF !important;
+        border-bottom: 3px solid {COLOR_FOCO_ROJO} !important;
+    }}
+    /* Contenedores de texto e informacion */
+    .clinical-card {{
+        background-color: {BG_TARJETA};
+        border: 1px solid #1E293B;
+        border-radius: 10px;
+        padding: 16px 20px;
+        margin-bottom: 14px;
+    }}
+    .badge-alerta {{
+        display: inline-block;
+        background-color: rgba(239, 68, 68, 0.18);
+        color: #FCA5A5;
+        border: 1px solid {COLOR_FOCO_ROJO};
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }}
+</style>
+""", unsafe_allow_html=True)
+
+# ==============================================================================
+# MOTOR DE DATOS DUCKDB Y PROTOCOLO PRIVACY BY DESIGN (UNIDAD 1)
+# ==============================================================================
 @st.cache_data
 def inicializar_datos():
     con = duckdb.connect(":memory:")
@@ -96,7 +187,9 @@ def inicializar_datos():
 
 df_u1 = inicializar_datos()
 
-# Pipeline Analitico Acumulativo (Unidades 2, 3, 4 y 5)
+# ==============================================================================
+# PIPELINE ANALITICO ACUMULATIVO (UNIDADES 2, 3, 4 Y 5)
+# ==============================================================================
 @st.cache_data
 def ejecutar_pipeline_analitico(df_base):
     query_u2 = """
@@ -245,10 +338,28 @@ def ejecutar_pipeline_analitico(df_base):
 
 df_final, meta_u3, res_u4, res_u5 = ejecutar_pipeline_analitico(df_u1)
 
-# Barra Lateral Interactiva (Criterio 6: Interactividad)
-st.sidebar.header("Filtros de Exploracion Nacional")
-st.sidebar.markdown("Ajusta los controles para actualizar las metricas y graficas de las unidades en tiempo real.")
+# ==============================================================================
+# BARRA LATERAL CON IDENTIDAD VISUAL EPIDEMIOLOGICA
+# ==============================================================================
+st.sidebar.markdown(f"""
+<div style="background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%); padding: 14px; border-radius: 10px; border: 1px solid #334155; margin-bottom: 16px; text-align: center;">
+    <svg width="54" height="54" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="29" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 3"/>
+        <circle cx="32" cy="32" r="21" fill="rgba(239, 68, 68, 0.12)" stroke="#F59E0B" stroke-width="1.5"/>
+        <!-- Icono estilizado vector Aedes aegypti / radar sanitario -->
+        <ellipse cx="32" cy="34" rx="4" ry="11" fill="#F1F5F9"/>
+        <circle cx="32" cy="20" r="3.2" fill="#EF4444"/>
+        <path d="M32 17 L32 10" stroke="#EF4444" stroke-width="2" stroke-linecap="round"/>
+        <path d="M28 28 Q16 20 13 28 Q18 33 28 32" fill="rgba(20, 184, 166, 0.35)" stroke="#14B8A6" stroke-width="1.5"/>
+        <path d="M36 28 Q48 20 51 28 Q46 33 36 32" fill="rgba(20, 184, 166, 0.35)" stroke="#14B8A6" stroke-width="1.5"/>
+        <path d="M28 36 L17 44 M36 36 L47 44 M29 41 L21 51 M35 41 L43 51" stroke="#94A3B8" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <div style="color: #F8FAFC; font-weight: 700; font-size: 0.95rem; margin-top: 6px;">SINAVE / DGE MEXICO</div>
+    <div style="color: #FCA5A5; font-size: 0.75rem; font-weight: 600;">VECTOR AEDES AEGYPTI • SE 46</div>
+</div>
+""", unsafe_allow_html=True)
 
+st.sidebar.header("Filtros de Exploracion")
 regiones_disp = sorted(df_final["region"].unique().tolist())
 sel_region = st.sidebar.multiselect("Region Geografica", options=regiones_disp, default=regiones_disp)
 
@@ -266,18 +377,44 @@ if solo_anomalias:
     df_filtrado = df_filtrado[df_filtrado["clasificacion_tukey"] == "Atipico Alto (Tukey)"]
 
 st.sidebar.markdown("---")
-st.sidebar.caption("Materia: INC-2505 Analisis y Exploracion de Datos. Corte oficial: SE 46 - Noviembre 2026.")
+st.sidebar.caption("Materia: INC-2505 Analisis y Exploracion de Datos. Corte oficial: Noviembre 2026.")
 
-# Encabezado Principal y Franja Superior de KPIs
-st.title("Vigilancia Epidemiologica de Dengue en Mexico (2026)")
-st.markdown(
-    "**Flujo Integrador de Ciencia de Datos (Unidades 1 a 6)** | Estructura alineada secuencialmente con la rubrica de evaluacion."
-)
+# ==============================================================================
+# BANNER ENCABEZADO VISUAL CON ARTE VECTORIAL TEMATICO
+# ==============================================================================
+st.markdown(f"""
+<div style="background: linear-gradient(90deg, #131C31 0%, #1E1B2E 55%, #2A121C 100%);
+            border: 1px solid #334155; border-left: 6px solid {COLOR_FOCO_ROJO};
+            border-radius: 12px; padding: 20px 26px; margin-bottom: 18px;
+            display: flex; justify-content: space-between; align-items: center;">
+    <div style="max-width: 78%;">
+        <span class="badge-alerta">BOLETIN EPIDEMIOLOGICO NACIONAL • SEMANA 46 (2026)</span>
+        <h1 style="color: #F8FAFC; margin: 8px 0 6px 0; font-size: 1.95rem; font-weight: 800;">
+            Vigilancia Epidemiologica de Dengue en Mexico
+        </h1>
+        <p style="color: #CBD5E1; margin: 0; font-size: 0.95rem;">
+            Sistema de Inteligencia Sanitaria y Segmentacion Territorial (Unidades 1 a 6 • INC-2505)
+        </p>
+    </div>
+    <div style="text-align: right;">
+        <svg width="150" height="72" viewBox="0 0 150 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Pulso epidemiologico / curva epidemica estilizada -->
+            <rect x="2" y="2" width="146" height="68" rx="10" fill="rgba(11,17,32,0.65)" stroke="#334155"/>
+            <path d="M12 52 L34 52 L44 38 L54 56 L66 16 L78 58 L90 32 L102 48 L138 48"
+                  stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="66" cy="16" r="4" fill="#F59E0B"/>
+            <text x="14" y="18" fill="#94A3B8" font-size="9" font-family="sans-serif" font-weight="bold">ALERTA VECTORIAL</text>
+            <text x="14" y="64" fill="#14B8A6" font-size="8.5" font-family="sans-serif">32 ENTIDADES • N=11,449</text>
+        </svg>
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
 if df_filtrado.empty:
     st.warning("No hay entidades federativas que coincidan con los filtros seleccionados.")
     st.stop()
 
+# Franja Superior de KPIs
 total_casos_sel = int(df_filtrado["total_casos"].sum())
 alarma_grave_sel = int(df_filtrado["total_alarma_grave"].sum())
 pct_gravedad = (alarma_grave_sel / total_casos_sel * 100) if total_casos_sel > 0 else 0.0
@@ -289,9 +426,11 @@ col2.metric("Proporcion Alarma / Grave", f"{pct_gravedad:.1f}%", "Meta control: 
 col3.metric("Anomalias Tukey (U2)", f"{anomalias_sel} estados", f"Umbral sup: {meta_u3['lim_sup']:.2f}")
 col4.metric("Separacion K-Means (U5)", f"Silueta: {res_u5['silueta_k3']:.3f}", f"R2 Adj. OLS (U4): {res_u4['r2_adj']:.3f}")
 
-st.markdown("---")
+st.markdown("<br>", unsafe_allow_html=True)
 
-# Navegacion en el Orden Exacto de la Rubrica (1 -> 2 -> 3 -> 4 -> 5 -> 6)
+# ==============================================================================
+# NAVEGACION POR PESTANAS (ORDEN EXACTO RUBRICA 1 -> 6)
+# ==============================================================================
 tab_1, tab_2, tab_3, tab_4, tab_5, tab_6 = st.tabs([
     "1. Situacion y Datos (U1 - 10 pts)",
     "2. Descriptiva y Tukey (U2 - 10 pts)",
@@ -301,16 +440,18 @@ tab_1, tab_2, tab_3, tab_4, tab_5, tab_6 = st.tabs([
     "6. Dashboard Ejecutivo (U6 - 40 pts)"
 ])
 
-# ==============================================================================
+# ------------------------------------------------------------------------------
 # CRITERIO 1: SITUACION Y DATOS (U1 - 10 PTS)
-# ==============================================================================
+# ------------------------------------------------------------------------------
 with tab_1:
     st.header("1. Situacion, Pregunta de Decision y Protocolo Etico (Unidad 1)")
-    st.markdown(
-        "**Pregunta de decision:** Que entidades federativas de Mexico requieren asignacion prioritaria de presupuesto y brigadas "
-        "federales de control vectorial ante el cierre de la temporada 2026, y como diferenciar las estrategias sanitarias segun "
-        "la carga clinica grave y el perfil climatico de cada region?"
-    )
+    st.markdown(f"""
+    <div class="clinical-card">
+        <strong style="color: #FCA5A5;">Pregunta de decision:</strong> Que entidades federativas de Mexico requieren asignacion prioritaria
+        de presupuesto y brigadas federales de control vectorial ante el cierre de la temporada 2026, y como diferenciar las
+        estrategias sanitarias segun la carga clinica grave y el perfil climatico de cada region?
+    </div>
+    """, unsafe_allow_html=True)
 
     c_u1_1, c_u1_2 = st.columns([1, 1.3])
     with c_u1_1:
@@ -333,9 +474,9 @@ with tab_1:
             use_container_width=True, hide_index=True
         )
 
-# ==============================================================================
+# ------------------------------------------------------------------------------
 # CRITERIO 2: ESTADISTICA DESCRIPTIVA Y EXPLORATORIA (U2 - 10 PTS)
-# ==============================================================================
+# ------------------------------------------------------------------------------
 with tab_2:
     st.header("2. Estadistica Descriptiva y Deteccion de Anomalias (Unidad 2)")
 
@@ -356,9 +497,9 @@ with tab_2:
     c_u2_1, c_u2_2 = st.columns(2)
     with c_u2_1:
         fig_h2, ax_h2 = plt.subplots(figsize=(6.5, 4.2))
-        sns.histplot(df_final["tasa_total_100k"], kde=True, color=COLOR_NEUTRO, ax=ax_h2, bins=10)
-        ax_h2.axvline(df_final["media_tasa"].iloc[0], color=COLOR_FOCO_ROJO, linestyle="--", linewidth=1.8, label="Media (12.01)")
-        ax_h2.axvline(df_final["mediana_tasa"].iloc[0], color="#1E293B", linestyle="-", linewidth=1.8, label="Mediana (2.37)")
+        sns.histplot(df_final["tasa_total_100k"], kde=True, color=COLOR_ACENTO_TEAL, ax=ax_h2, bins=10)
+        ax_h2.axvline(df_final["media_tasa"].iloc[0], color=COLOR_FOCO_ROJO, linestyle="--", linewidth=2, label="Media (12.01)")
+        ax_h2.axvline(df_final["mediana_tasa"].iloc[0], color=COLOR_ALERTA, linestyle="-", linewidth=2, label="Mediana (2.37)")
         ax_h2.set_title("Histograma: Fuerte sesgo a la derecha por epidemias locales", fontsize=10.5, fontweight="bold", loc="left")
         ax_h2.set_xlabel("Tasa de incidencia total por 100k hab.")
         ax_h2.set_ylabel("Frecuencia de entidades")
@@ -368,8 +509,9 @@ with tab_2:
 
     with c_u2_2:
         fig_b2, ax_b2 = plt.subplots(figsize=(6.5, 4.2))
-        sns.boxplot(x=df_final["tasa_total_100k"], color=COLOR_FOCO_ROJO, ax=ax_b2, width=0.4)
-        ax_b2.axvline(meta_u3["lim_sup"], color="#1E293B", linestyle="--", linewidth=1.5, label=f"Limite Tukey ({meta_u3['lim_sup']:.2f})")
+        sns.boxplot(x=df_final["tasa_total_100k"], color=COLOR_FOCO_ROJO, ax=ax_b2, width=0.4,
+                    flierprops=dict(marker="o", markerfacecolor=COLOR_ALERTA, markeredgecolor="white", markersize=7))
+        ax_b2.axvline(meta_u3["lim_sup"], color=COLOR_ACENTO_TEAL, linestyle="--", linewidth=1.8, label=f"Limite Tukey ({meta_u3['lim_sup']:.2f})")
         ax_b2.set_title("Diagrama de Caja: 6 puntos atipicos superan el bigote superior", fontsize=10.5, fontweight="bold", loc="left")
         ax_b2.set_xlabel("Tasa de incidencia total por 100k hab.")
         ax_b2.legend(frameon=False)
@@ -386,9 +528,9 @@ with tab_2:
     ).sort_values("tasa_media", ascending=False).round(2)
     st.dataframe(comp_regiones, use_container_width=True, hide_index=True)
 
-# ==============================================================================
+# ------------------------------------------------------------------------------
 # CRITERIO 3: PREPARACION Y LIMPIEZA DE DATOS (U3 - 15 PTS)
-# ==============================================================================
+# ------------------------------------------------------------------------------
 with tab_3:
     st.header("3. Preparacion, Limpieza y Transformacion de Datos (Unidad 3)")
     st.markdown(
@@ -429,7 +571,8 @@ with tab_3:
     st.dataframe(tabla_u3, use_container_width=True, hide_index=True)
 
     fig_u3, ax_u3 = plt.subplots(1, 2, figsize=(12, 3.8))
-    sns.boxplot(x=df_final["tasa_total_100k"], color=COLOR_FOCO_ROJO, ax=ax_u3[0], width=0.4)
+    sns.boxplot(x=df_final["tasa_total_100k"], color=COLOR_FOCO_ROJO, ax=ax_u3[0], width=0.4,
+                flierprops=dict(marker="o", markerfacecolor=COLOR_ALERTA, markeredgecolor="white"))
     ax_u3[0].set_title("Antes: Dispersion extrema hasta 93.70", fontsize=10.5, fontweight="bold")
     ax_u3[0].set_xlabel("Tasa cruda por 100k hab.")
 
@@ -440,9 +583,9 @@ with tab_3:
     st.pyplot(fig_u3)
     plt.close(fig_u3)
 
-# ==============================================================================
+# ------------------------------------------------------------------------------
 # CRITERIO 4: ANALISIS INFERENCIAL (U4 - 10 PTS)
-# ==============================================================================
+# ------------------------------------------------------------------------------
 with tab_4:
     st.header("4. Contrastacion de Hipotesis y Regresion Lineal Simple (Unidad 4)")
     st.markdown(
@@ -457,7 +600,7 @@ with tab_4:
     with c_u4_1:
         cols_corr = ["tasa_total_100k", "tasa_alarma_grave_100k", "temp_media_c", "precipitacion_limpia"]
         fig_hm, ax_hm = plt.subplots(figsize=(6.5, 4.0))
-        sns.heatmap(df_final[cols_corr].corr(), annot=True, fmt=".2f", cmap="RdBu_r", vmin=-1, vmax=1, ax=ax_hm, cbar=False)
+        sns.heatmap(df_final[cols_corr].corr(), annot=True, fmt=".2f", cmap="coolwarm", vmin=-1, vmax=1, ax=ax_hm, cbar=False)
         ax_hm.set_title("Matriz de Correlacion de Pearson", fontsize=10.5, fontweight="bold", loc="left")
         st.pyplot(fig_hm)
         plt.close(fig_hm)
@@ -465,9 +608,9 @@ with tab_4:
         fig4, ax4 = plt.subplots(figsize=(6.5, 4.0))
         ax4.scatter(df_final["temp_media_c"], df_final["tasa_total_100k"], color=COLOR_NEUTRO, s=55, label="Estados")
         focos = df_final[df_final["clasificacion_tukey"] == "Atipico Alto (Tukey)"]
-        ax4.scatter(focos["temp_media_c"], focos["tasa_total_100k"], color=COLOR_FOCO_ROJO, s=75, label="Anomalias Tukey")
+        ax4.scatter(focos["temp_media_c"], focos["tasa_total_100k"], color=COLOR_FOCO_ROJO, s=80, edgecolors="white", label="Anomalias Tukey")
         orden_x = np.argsort(df_final["temp_media_c"])
-        ax4.plot(df_final["temp_media_c"].iloc[orden_x], df_final["y_pred_ols"].iloc[orden_x], color="#1E293B", linestyle="--", label=f"OLS (R2 adj = {res_u4['r2_adj']:.3f})")
+        ax4.plot(df_final["temp_media_c"].iloc[orden_x], df_final["y_pred_ols"].iloc[orden_x], color=COLOR_ACENTO_TEAL, linestyle="--", linewidth=2, label=f"OLS (R2 adj = {res_u4['r2_adj']:.3f})")
         ax4.set_title(f"Regresion OLS: Pearson r = {res_u4['r_pearson']:.2f} (p = {res_u4['p_val_r']:.4f})", fontsize=10.5, fontweight="bold", loc="left")
         ax4.set_xlabel("Temperatura media anual (C)")
         ax4.set_ylabel("Tasa total por 100k hab.")
@@ -479,7 +622,8 @@ with tab_4:
         df_comp = df_final[df_final["region"].isin(["Sureste", "Noroeste", "Centro-Sur", "Centro-Norte"])].copy()
         df_comp["macro_region"] = np.where(df_comp["region"].isin(["Sureste", "Noroeste"]), "Costa (Sureste/Noroeste)", "Centro (Sur/Norte)")
         fig_box_t, ax_box_t = plt.subplots(figsize=(6.5, 4.0))
-        sns.boxplot(data=df_comp, x="macro_region", y="tasa_total_100k", palette=[COLOR_FOCO_ROJO, COLOR_NEUTRO], width=0.4, ax=ax_box_t)
+        sns.boxplot(data=df_comp, x="macro_region", y="tasa_total_100k", palette=[COLOR_FOCO_ROJO, COLOR_NEUTRO], width=0.4, ax=ax_box_t,
+                    flierprops=dict(marker="o", markerfacecolor=COLOR_ALERTA, markeredgecolor="white"))
         ax_box_t.set_title(f"Respaldo Visual Prueba t (p = {res_u4['p_val_t']:.4f})", fontsize=10.5, fontweight="bold", loc="left")
         ax_box_t.set_xlabel("")
         ax_box_t.set_ylabel("Tasa total por 100k hab.")
@@ -487,8 +631,8 @@ with tab_4:
         plt.close(fig_box_t)
 
         fig5, ax5 = plt.subplots(figsize=(6.5, 4.0))
-        sns.histplot(df_final["residuos_ols"], kde=True, color=COLOR_NEUTRO, ax=ax5, bins=10)
-        ax5.axvline(0, color=COLOR_FOCO_ROJO, linestyle="--")
+        sns.histplot(df_final["residuos_ols"], kde=True, color=COLOR_ACENTO_TEAL, ax=ax5, bins=10)
+        ax5.axvline(0, color=COLOR_FOCO_ROJO, linestyle="--", linewidth=1.8)
         ax5.set_title(f"Verificacion de Supuestos: Residuos OLS (RMSE = {res_u4['rmse']:.2f})", fontsize=10.5, fontweight="bold", loc="left")
         ax5.set_xlabel("Residuo (Observado - Predicho)")
         st.pyplot(fig5)
@@ -500,9 +644,9 @@ with tab_4:
         "Factores urbanos como almacenamiento de agua domestica y movilidad influyen directamente."
     )
 
-# ==============================================================================
+# ------------------------------------------------------------------------------
 # CRITERIO 5: TECNICA DE EXPLORACION K-MEANS (U5 - 15 PTS)
-# ==============================================================================
+# ------------------------------------------------------------------------------
 with tab_5:
     st.header("5. Segmentacion Inteligente mediante K-Means (Unidad 5)")
     st.markdown(
@@ -514,8 +658,8 @@ with tab_5:
     c_u5_1, c_u5_2 = st.columns([1, 1.35])
     with c_u5_1:
         fig6, ax6 = plt.subplots(figsize=(5.5, 4.2))
-        ax6.plot(res_u5["k_rango"], res_u5["siluetas"], marker="o", color=COLOR_FOCO_ROJO, linewidth=2)
-        ax6.axvline(3, color="#1E293B", linestyle="--", alpha=0.7)
+        ax6.plot(res_u5["k_rango"], res_u5["siluetas"], marker="o", color=COLOR_FOCO_ROJO, linewidth=2.2)
+        ax6.axvline(3, color=COLOR_ACENTO_TEAL, linestyle="--", linewidth=1.8)
         ax6.set_title(f"Coeficiente de Silueta por k (k=3 -> {res_u5['silueta_k3']:.3f})", fontsize=10, fontweight="bold", loc="left")
         ax6.set_xlabel("Numero de clusteres (k)")
         ax6.set_ylabel("Puntaje de Silueta")
@@ -526,16 +670,16 @@ with tab_5:
         paleta_seg = {
             "Segmento 1: Epidemia Aguda y Alta Gravedad": COLOR_FOCO_ROJO,
             "Segmento 2: Transmision Activa Tropical / Calida": COLOR_ALERTA,
-            "Segmento 3: Transmision Baja / Vigilancia Preventiva": COLOR_NEUTRO
+            "Segmento 3: Transmision Baja / Vigilancia Preventiva": COLOR_ACENTO_TEAL
         }
         fig7, ax7 = plt.subplots(figsize=(7.2, 4.2))
         for seg, grupo in df_filtrado.groupby("segmento_riesgo"):
-            ax7.scatter(grupo["temp_media_c"], grupo["tasa_total_log"], label=seg, color=paleta_seg[seg], s=80, alpha=0.9, edgecolors="white")
+            ax7.scatter(grupo["temp_media_c"], grupo["tasa_total_log"], label=seg, color=paleta_seg[seg], s=85, alpha=0.92, edgecolors="#0B1120")
             for _, fila in grupo.iterrows():
                 if fila["entidad"] in ["Sonora", "Baja California Sur", "Tabasco", "Veracruz", "Morelos", "Ciudad de Mexico"]:
-                    ax7.annotate(fila["entidad"], (fila["temp_media_c"] + 0.15, fila["tasa_total_log"]), fontsize=8)
+                    ax7.annotate(fila["entidad"], (fila["temp_media_c"] + 0.15, fila["tasa_total_log"]), fontsize=8, color=TEXTO_PRIMARIO)
         cent = res_u5["centroides"]
-        ax7.scatter(cent["temp_media_c"], cent["tasa_total_log"], marker="X", s=200, color="#0F172A", label="Centroides K-Means", zorder=5)
+        ax7.scatter(cent["temp_media_c"], cent["tasa_total_log"], marker="X", s=220, color="#FFFFFF", edgecolors="#0B1120", label="Centroides K-Means", zorder=5)
         ax7.set_title("Mapa de Segmentacion Territorial y Centroides Desescalados", fontsize=10.5, fontweight="bold", loc="left")
         ax7.set_xlabel("Temperatura media anual (C)")
         ax7.set_ylabel("Tasa total transformada LOG(1 + Tasa)")
@@ -552,17 +696,18 @@ with tab_5:
     ).round(2)
     st.dataframe(matriz_u5, use_container_width=True, hide_index=True)
 
-# ==============================================================================
+# ------------------------------------------------------------------------------
 # CRITERIO 6: DASHBOARD EJECUTIVO Y STORYTELLING (U6 - 40 PTS)
-# ==============================================================================
+# ------------------------------------------------------------------------------
 with tab_6:
     st.header("6. Sintesis Ejecutiva y Recomendaciones para Toma de Decisiones (Unidad 6)")
-    st.markdown(
-        "**Narrativa de Datos (Arco de Decision):**\n"
-        "* **Situacion y Detonante:** Mexico acumula **11,449 casos confirmados** a la SE 46 de 2026, con **49.5% de cuadros con signos de alarma o gravedad** (5,672 pacientes).\n"
-        "* **Hallazgo Critico:** El problema no es uniforme; **Sonora (93.70)** y **Baja California Sur (88.09)** presentan tasas epidemicas extremas en el Noroeste, mientras que **Morelos (lugar 15 nacional con 51 casos y tasa 2.47)** se ubica en el segmento preventivo.\n"
-        "* **Recomendacion Sustentada:** Reasignar el **60% del presupuesto federal de emergencia** al Segmento 1 (Sonora y BCS) para bloqueo vectorial y atencion hospitalaria, mantener control larvario permanente en el Sureste/Golfo (Segmento 2) y sostener vigilancia entomologica preventiva en el Centro (Segmento 3)."
-    )
+    st.markdown(f"""
+    <div class="clinical-card">
+        <p style="margin-bottom: 8px;"><strong style="color: #FCA5A5;">Situacion y Detonante:</strong> Mexico acumula <strong>11,449 casos confirmados</strong> a la SE 46 de 2026, con <strong>49.5% de cuadros con signos de alarma o gravedad</strong> (5,672 pacientes).</p>
+        <p style="margin-bottom: 8px;"><strong style="color: #FCD34D;">Hallazgo Critico:</strong> El problema no es uniforme; <strong>Sonora (93.70)</strong> y <strong>Baja California Sur (88.09)</strong> presentan tasas epidemicas extremas en el Noroeste, mientras que <strong>Morelos (lugar 15 nacional con 51 casos y tasa 2.47)</strong> se ubica en el segmento preventivo.</p>
+        <p style="margin-bottom: 0;"><strong style="color: #5EEAD4;">Recomendacion Sustentada:</strong> Reasignar el <strong>60% del presupuesto federal de emergencia</strong> al Segmento 1 (Sonora y BCS) para bloqueo vectorial y atencion hospitalaria, mantener control larvario permanente en el Sureste/Golfo (Segmento 2) y sostener vigilancia entomologica preventiva en el Centro (Segmento 3).</p>
+    </div>
+    """, unsafe_allow_html=True)
 
     c_u6_1, c_u6_2 = st.columns([1.3, 1])
     with c_u6_1:
@@ -578,7 +723,7 @@ with tab_6:
         for bar in bars:
             w = bar.get_width()
             if w > 0:
-                ax_e1.text(w + 1.2, bar.get_y() + bar.get_height()/2, f"{w:.2f}", va="center", fontsize=8.5, fontweight="bold")
+                ax_e1.text(w + 1.2, bar.get_y() + bar.get_height()/2, f"{w:.2f}", va="center", fontsize=8.5, fontweight="bold", color=TEXTO_PRIMARIO)
         st.pyplot(fig_e1)
         plt.close(fig_e1)
 
